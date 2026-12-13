@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Launcher</title>
+<meta name="description" content="A Windows launcher for Minecraft: Java Edition with ready-made profiles and performance mods already installed.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --charcoal: #16161c;   /* the logo's tile */
+    --soot: #1f1f27;
+    --ash: #34343f;
+    --smoke: #a59e95;
+    --bone: #f1e9de;
+    --ember: #ff8a3d;
+    --flame: #ffc35c;
+    --coal: #ff5a1f;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--charcoal); }
+  body {
+    margin: 0;
+    background: var(--charcoal);
+    color: var(--bone);
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--flame); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header { padding: 22px 0; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--bone); text-decoration: none; }
+  .brand img { width: 34px; height: 34px; }
+  header nav a { color: var(--smoke); text-decoration: none; }
+  header nav a:hover { color: var(--bone); }
+
+  /* Hero: the pitch on the left, the launcher's profile list on the right. */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 48px 0 88px; }
+  .hero h1 {
+    font-size: clamp(2.6rem, 6vw, 4.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    font-weight: 800;
+    margin: 0 0 20px;
+    font-variation-settings: "opsz" 96;
+    background: linear-gradient(0deg, var(--coal), var(--ember) 55%, var(--flame));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.lede { font-size: 1.25rem; max-width: 30ch; margin: 0 0 32px; color: var(--bone); }
+  .downloads { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 22px; border-radius: 12px; font-weight: 600; font-size: 1.05rem;
+    text-decoration: none; border: 2px solid transparent;
+  }
+  .btn-primary { background: var(--ember); color: var(--charcoal); }
+  .btn-primary:hover { background: var(--flame); }
+  .btn-quiet { color: var(--bone); border-color: var(--ash); }
+  .btn-quiet:hover { border-color: var(--smoke); }
+  .fine { color: var(--smoke); font-size: 0.95rem; margin: 16px 0 0; max-width: 46ch; }
+
+  .launcher {
+    background: var(--soot);
+    border: 1px solid var(--ash);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px -30px rgba(255, 90, 31, 0.35);
+  }
+  .launcher-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--ash); color: var(--smoke); font-size: 0.9rem; }
+  .launcher-bar img { width: 18px; height: 18px; }
+  .profiles { list-style: none; margin: 0; padding: 8px; }
+  .profiles button {
+    width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center;
+    background: none; border: 0; border-radius: 12px; padding: 10px 12px;
+    color: var(--bone); font: inherit; text-align: left; cursor: pointer;
+  }
+  .profiles button:hover { background: #26262f; }
+  .profiles button[aria-selected="true"] { background: #2c2a30; box-shadow: inset 3px 0 0 var(--ember); }
+  .tile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 0.8rem; color: var(--charcoal); background: linear-gradient(0deg, var(--coal), var(--flame)); }
+  .tile.old { background: var(--ash); color: var(--bone); }
+  .pname { font-weight: 600; display: block; }
+  .pmeta { color: var(--smoke); font-size: 0.88rem; }
+  .pcount { color: var(--smoke); font-size: 0.88rem; }
+  .mods { border-top: 1px solid var(--ash); padding: 16px 20px 20px; min-height: 150px; }
+  .mods p { margin: 0 0 10px; color: var(--smoke); font-size: 0.95rem; }
+  .mods ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .mods li { background: var(--charcoal); border: 1px solid var(--ash); border-radius: 999px; padding: 3px 11px; font-size: 0.88rem; }
+  .mods li.own { border-color: var(--ember); color: var(--flame); }
+
+  /* Everything below the hero stays quiet. */
+  section { padding: 64px 0; border-top: 1px solid var(--ash); }
+  h2 { font-size: 2rem; letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 24px; font-weight: 800; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 40px; }
+  .cols h3 { margin: 0 0 6px; font-size: 1.15rem; }
+  .cols p { margin: 0; color: var(--smoke); max-width: 36ch; }
+  .steps { margin: 0; padding-left: 1.3em; max-width: 62ch; }
+  .steps li { margin-bottom: 12px; padding-left: 4px; }
+  .steps li::marker { color: var(--ember); font-weight: 800; }
+  kbd { font-family: inherit; background: var(--soot); border: 1px solid var(--ash); border-radius: 6px; padding: 1px 7px; font-size: 0.92em; }
+
+  footer { border-top: 1px solid var(--ash); padding: 36px 0 56px; color: var(--smoke); font-size: 0.92rem; }
+  footer p { max-width: 72ch; margin: 0 0 10px; }
+
+  /* One moment of motion: the logo's glow breathes once when the page opens. */
+  @keyframes kindle { from { filter: drop-shadow(0 0 0 rgba(255,138,61,0)); } 50% { filter: drop-shadow(0 0 14px rgba(255,138,61,.8)); } to { filter: drop-shadow(0 0 0 rgba(255,138,61,0)); } }
+  .brand img { animation: kindle 1.6s ease-out 0.2s 1; }
+  @media (prefers-reduced-motion: reduce) { .brand img { animation: none; } }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 24px; }
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 420px) {
+    .wrap { padding: 0 16px; }
+    .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="logo.svg" alt="">Ember Launcher</a>
+    <nav><a href="https://github.com/dabbalotho081-alt/ember-launcher">Source on GitHub</a></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Ember Launcher</h1>
+      <p class="lede">A Minecraft launcher for Windows. Pick a profile and play: the performance mods are already installed.</p>
+      <div class="downloads">
+        <a class="btn btn-primary" href="https://github.com/dabbalotho081-alt/ember-launcher/releases/download/latest/EmberLauncher-Setup.exe">Download for Windows</a>
+        <a class="btn btn-quiet" href="https://github.com/dabbalotho081-alt/ember-launcher/releases/download/latest/EmberLauncher-Windows-Portable.zip">Portable zip</a>
+      </div>
+      <p class="fine">For Minecraft: Java Edition. You need a Microsoft account that owns the game. Every push builds a new version; <a href="https://github.com/dabbalotho081-alt/ember-launcher/releases/tag/latest">see the latest build</a>.</p>
+    </div>
+
+    <div class="launcher" aria-label="The profiles that come with Ember Launcher">
+      <div class="launcher-bar"><img src="logo.svg" alt="">Profiles</div>
+      <ul class="profiles" role="tablist" aria-label="Profiles">
+        <li><button role="tab" aria-selected="true" aria-controls="mods" data-p="0"><span class="tile">26.2</span><span><span class="pname">Ember 26.2 (Max)</span><span class="pmeta">Fabric, the default</span></span><span class="pcount">15 mods</span></button></li>
+        <li><button role="tab" aria-selected="false" aria-controls="mods" data-p="1"><span class="tile">26.4</span><span><span class="pname">Ember 26.4</span><span class="pmeta">Fabric, newest release</span></span><span class="pcount">6 mods</span></button></li>
+        <li><button role="tab" aria-selected="false" aria-controls="mods" data-p="2"><span class="tile">1.21</span><span><span class="pname">Ember 1.21.11</span><span class="pmeta">Fabric</span></span><span class="pcount">8 mods</span></button></li>
+        <li><button role="tab" aria-selected="false" aria-controls="mods" data-p="3"><span class="tile old">1.8</span><span><span class="pname">Ember 1.8.9 PvP</span><span class="pmeta">Forge</span></span><span class="pcount">2 mods</span></button></li>
+      </ul>
+      <div class="mods" id="mods" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>What you get</h2>
+      <div class="cols">
+        <div><h3>Ready-made profiles</h3><p>Four profiles from 1.8.9 to 26.4, each with performance mods already installed. Every mod comes from Modrinth and is checked before it ships.</p></div>
+        <div><h3>High settings, high FPS</h3><p>The default profile starts with max-quality video settings, tuned so the frame rate stays high.</p></div>
+        <div><h3>Ember HUD mod</h3><p>FPS, CPS, keystrokes, armor durability, coordinates and zoom. <kbd>Right Shift</kbd> opens its settings, hold <kbd>C</kbd> to zoom. No ads, no tracking.</p></div>
+        <div><h3>Texture packs in one click</h3><p>The Download textures button adds the five <a href="https://github.com/dabbalotho081-alt/ember-client-textures">Ember texture packs</a> to the selected profile.</p></div>
+        <div><h3>Mods from Modrinth and CurseForge</h3><p>Browse and install more mods right in the launcher. CurseForge needs your own API key, under Settings › APIs.</p></div>
+        <div><h3>Nothing extra</h3><p>No news feed, no ads, no built-in updater. Download a new build whenever you want one.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Install it</h2>
+      <ol class="steps">
+        <li>Download <strong>EmberLauncher-Setup.exe</strong> and run it. Prefer no install? Unzip the portable zip and run the launcher from that folder.</li>
+        <li>If Windows SmartScreen says it protected your PC, choose <strong>More info</strong>, then <strong>Run anyway</strong>. The installer isn't code-signed.</li>
+        <li>Sign in with the Microsoft account that owns Minecraft, pick a profile and press <strong>Launch</strong>.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Ember Launcher is a fork of <a href="https://github.com/PrismLauncher/PrismLauncher">Prism Launcher</a> 12.0.0 and is not endorsed by or affiliated with the Prism Launcher project. All credit for the launcher itself goes to the Prism Launcher, PolyMC and MultiMC contributors.</p>
+    <p>Licensed under the <a href="https://github.com/dabbalotho081-alt/ember-launcher/blob/main/LICENSE">GNU GPL v3</a>. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  </div>
+</footer>
+
+<script>
+  const PROFILES = [
+    { note: "Minecraft 26.2 with Fabric. The default profile, set up for max quality.",
+      mods: ["Ember HUD", "Fabric API", "Sodium", "Sodium Extra", "Reese's Sodium Options", "Lithium", "FerriteCore", "ImmediatelyFast", "Entity Culling", "Cull Leaves", "Dynamic FPS", "Krypton", "BadOptimizations", "Mod Menu", "Placeholder API"] },
+    { note: "Minecraft 26.4, the newest release, with Fabric.",
+      mods: ["Fabric API", "Sodium", "Lithium", "FerriteCore", "ImmediatelyFast", "Entity Culling"] },
+    { note: "Minecraft 1.21.11 with Fabric.",
+      mods: ["Fabric API", "Sodium", "Lithium", "FerriteCore", "ImmediatelyFast", "Entity Culling", "Mod Menu", "Placeholder API"] },
+    { note: "Minecraft 1.8.9 with Forge, for PvP servers.",
+      mods: ["Entity Culling", "PolyPatcher"] },
+  ];
+  const panel = document.getElementById("mods");
+  const tabs = [...document.querySelectorAll(".profiles button")];
+  function show(i) {
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === i); t.tabIndex = k === i ? 0 : -1; });
+    const p = PROFILES[i];
+    panel.innerHTML = "";
+    const note = document.createElement("p"); note.textContent = p.note; panel.append(note);
+    const ul = document.createElement("ul");
+    p.mods.forEach(m => { const li = document.createElement("li"); li.textContent = m; if (m === "Ember HUD") li.className = "own"; ul.append(li); });
+    panel.append(ul);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => show(i));
+    t.addEventListener("keydown", e => {
+      const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; show(n); tabs[n].focus(); }
+    });
+  });
+  show(0);
+</script>
+</body>
+</html>

@@ -29,7 +29,39 @@ public final class EmberConfig {
     public boolean deathWaypoints = true;
     /** Show the Ember build name ("Ember 0.3") in the top right corner. */
     public boolean showVersion = true;
-    /** How many times closer zoom brings things: 2, 4 or 6. */
+    public boolean showFacing = true;
+    public boolean showPotions = true;
+    public boolean showPing = true;
+    public boolean showSpeed = false;
+    public boolean showBiome = false;
+    public boolean showClock = false;
+    public boolean clock24h = true;
+    public boolean showMemory = false;
+    public boolean showServer = false;
+    public boolean showMinimap = true;
+    /** 0 small, 1 medium, 2 large. */
+    public int minimapSize = 1;
+    public boolean minimapWaypoints = true;
+    public boolean pauseMenuButton = true;
+    /** Max brightness is on; savedGamma is the brightness to go back to. */
+    public boolean brightMode = false;
+    public double savedGamma = 0.5;
+
+    public static final int[] TEXT_COLORS = {0xFFFFFFFF, 0xFFD0D0D8, 0xFFFFE08A, 0xFF9FE8FF};
+    public static final String[] TEXT_COLOR_NAMES = {"White", "Soft gray", "Warm yellow", "Ice blue"};
+    public static final int[] ACCENT_COLORS = {0xFFFF8A3D, 0xFFFF5C7A, 0xFF5CD6FF, 0xFF7CF29A, 0xFFC08CFF, 0xFFFFD24D};
+    public static final String[] ACCENT_COLOR_NAMES = {"Ember orange", "Rose", "Sky", "Mint", "Violet", "Gold"};
+
+    public static int indexOf(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == value) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /** How many times closer zoom brings things: 2, 4, 6 or 8. */
     public int zoomFactor = 4;
     /** ARGB colour of the HUD text. */
     public int textColor = 0xFFFFFFFF;

@@ -1,0 +1,229 @@
+package dev.ember.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+/**
+ * The Ember options menu: one tab per area, an ON/OFF switch for every Ember feature and a
+ * second button for its setting where it has one. Open it with Right Shift or from the pause menu.
+ */
+public final class EmberMenuScreen extends Screen {
+    private enum Tab {
+        HUD("HUD"), INFO("Info"), MAP("Map"), PVP("PvP"), LOOK("Look");
+
+        final String label;
+
+        Tab(String label) {
+            this.label = label;
+        }
+    }
+
+    /** One clickable cell: its text is read again after each click. */
+    private record Cell(Supplier<String> text, Runnable click) {
+    }
+
+    /** One line of the menu: the feature's switch and, optionally, its setting. */
+    private record Line(Cell main, Cell setting) {
+    }
+
+    private static Tab tab = Tab.HUD;
+    private final Screen parent;
+    private int page;
+
+    public EmberMenuScreen(Screen parent) {
+        super(Component.literal("Ember " + EmberHud.VERSION + " options"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        this.addRenderableWidget(new StringWidget(0, 10, this.width, 9, this.title, this.font));
+
+        // Tabs.
+        Tab[] tabs = Tab.values();
+        int tabW = Math.min(80, (this.width - 20) / tabs.length - 4);
+        int tabsLeft = this.width / 2 - (tabs.length * (tabW + 4) - 4) / 2;
+        for (int i = 0; i < tabs.length; i++) {
+            Tab t = tabs[i];
+            Button b = Button.builder(Component.literal(t == tab ? "> " + t.label + " <" : t.label), btn -> {
+                tab = t;
+                page = 0;
+                this.rebuildWidgets();
+            }).bounds(tabsLeft + i * (tabW + 4), 26, tabW, 20).build();
+            b.active = t != tab;
+            this.addRenderableWidget(b);
+        }
+
+        // Lines for the open tab, with pages when the window is short.
+        List<Line> lines = linesFor(tab);
+        int top = 56;
+        int rowH = 24;
+        int perPage = Math.max(3, (this.height - top - 56) / rowH);
+        int pages = Math.max(1, (lines.size() + perPage - 1) / perPage);
+        page = Math.min(page, pages - 1);
+
+        int mainW = 190;
+        int setW = 120;
+        int left = this.width / 2 - (mainW + 4 + setW) / 2;
+        int y = top;
+        for (int i = page * perPage; i < Math.min(lines.size(), (page + 1) * perPage); i++) {
+            Line line = lines.get(i);
+            int w = line.setting() == null ? mainW + 4 + setW : mainW;
+            addCell(line.main(), left, y, w);
+            if (line.setting() != null) {
+                addCell(line.setting(), left + mainW + 4, y, setW);
+            }
+            y += rowH;
+        }
+
+        int bottom = this.height - 28;
+        if (pages > 1) {
+            this.addRenderableWidget(Button.builder(Component.literal("<"), b -> {
+                page = (page + pages - 1) % pages;
+                this.rebuildWidgets();
+            }).bounds(left, bottom - 26, 30, 20).build());
+            this.addRenderableWidget(new StringWidget(left + 34, bottom - 20, mainW + setW - 64, 9,
+                    Component.literal("Page " + (page + 1) + " of " + pages), this.font));
+            this.addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+                page = (page + 1) % pages;
+                this.rebuildWidgets();
+            }).bounds(left + mainW + 4 + setW - 30, bottom - 26, 30, 20).build());
+        }
+        this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
+                .bounds(this.width / 2 - 100, bottom, 200, 20).build());
+    }
+
+    private void addCell(Cell cell, int x, int y, int w) {
+        this.addRenderableWidget(Button.builder(Component.literal(cell.text().get()), b -> {
+            cell.click().run();
+            b.setMessage(Component.literal(cell.text().get()));
+        }).bounds(x, y, w, 20).build());
+    }
+
+    // ---- What each tab holds ------------------------------------------------------------------
+
+    private List<Line> linesFor(Tab t) {
+        EmberConfig c = EmberConfig.get();
+        List<Line> l = new ArrayList<>();
+        switch (t) {
+            case HUD -> {
+                l.add(line(toggle("FPS counter", () -> c.showFps, v -> c.showFps = v)));
+                l.add(line(toggle("Clicks per second", () -> c.showCps, v -> c.showCps = v)));
+                l.add(line(toggle("Keystrokes", () -> c.showKeystrokes, v -> c.showKeystrokes = v)));
+                l.add(line(toggle("Armor and held item", () -> c.showArmor, v -> c.showArmor = v)));
+                l.add(line(toggle("Potion effects", () -> c.showPotions, v -> c.showPotions = v)));
+                l.add(line(toggle("Coordinates", () -> c.showCoords, v -> c.showCoords = v)));
+                l.add(line(toggle("Facing", () -> c.showFacing, v -> c.showFacing = v)));
+            }
+            case INFO -> {
+                l.add(line(toggle("Ping", () -> c.showPing, v -> c.showPing = v)));
+                l.add(line(toggle("Speed", () -> c.showSpeed, v -> c.showSpeed = v)));
+                l.add(line(toggle("Biome", () -> c.showBiome, v -> c.showBiome = v)));
+                l.add(new Line(toggle("Clock", () -> c.showClock, v -> c.showClock = v),
+                        cycle("Format", new String[]{"24 hour", "12 hour"}, () -> c.clock24h ? 0 : 1,
+                                i -> c.clock24h = i == 0)));
+                l.add(line(toggle("Memory use", () -> c.showMemory, v -> c.showMemory = v)));
+                l.add(line(toggle("Server address", () -> c.showServer, v -> c.showServer = v)));
+            }
+            case MAP -> {
+                l.add(new Line(toggle("Minimap", () -> c.showMinimap, v -> c.showMinimap = v),
+                        cycle("Size", new String[]{"Small", "Medium", "Large"}, () -> c.minimapSize,
+                                i -> c.minimapSize = i)));
+                l.add(line(toggle("Waypoints on minimap", () -> c.minimapWaypoints, v -> c.minimapWaypoints = v)));
+                l.add(line(toggle("Waypoints on screen", () -> c.showWaypoints, v -> c.showWaypoints = v)));
+                l.add(line(toggle("Death points", () -> c.deathWaypoints, v -> c.deathWaypoints = v)));
+                l.add(new Line(action("Waypoint list...", () -> {
+                    EmberConfig.save();
+                    this.minecraft.gui.setScreen(new WaypointScreen(this));
+                }), action("Add one here", () -> Waypoints.addManual(this.minecraft))));
+            }
+            case PVP -> {
+                Minecraft mc = Minecraft.getInstance();
+                Options o = mc.options;
+                l.add(new Line(toggle("Zoom (hold C)", () -> c.zoomEnabled, v -> c.zoomEnabled = v),
+                        cycle("Strength", new String[]{"2x", "4x", "6x", "8x"},
+                                () -> Math.max(0, c.zoomFactor / 2 - 1), i -> c.zoomFactor = (i + 1) * 2)));
+                l.add(line(toggle("Toggle sprint", () -> o.toggleSprint().get(), v -> {
+                    o.toggleSprint().set(v);
+                    o.save();
+                })));
+                l.add(line(toggle("Toggle sneak", () -> o.toggleCrouch().get(), v -> {
+                    o.toggleCrouch().set(v);
+                    o.save();
+                })));
+                l.add(line(toggle("Camera shake when hurt", () -> o.damageTiltStrength().get() > 0, v -> {
+                    o.damageTiltStrength().set(v ? 1.0 : 0.0);
+                    o.save();
+                })));
+                l.add(line(toggle("FOV change when sprinting", () -> o.fovEffectScale().get() > 0, v -> {
+                    o.fovEffectScale().set(v ? 1.0 : 0.0);
+                    o.save();
+                })));
+                l.add(line(toggle("Nausea screen wobble", () -> o.screenEffectScale().get() > 0, v -> {
+                    o.screenEffectScale().set(v ? 1.0 : 0.0);
+                    o.save();
+                })));
+                l.add(line(toggle("Hide lightning flash", () -> o.hideLightningFlash().get(), v -> {
+                    o.hideLightningFlash().set(v);
+                    o.save();
+                })));
+                l.add(line(toggle("Max brightness", () -> c.brightMode, v -> {
+                    if (v) {
+                        c.savedGamma = o.gamma().get();
+                        o.gamma().set(1.0);
+                    } else {
+                        o.gamma().set(c.savedGamma);
+                    }
+                    c.brightMode = v;
+                    o.save();
+                })));
+            }
+            case LOOK -> {
+                l.add(line(toggle("Panel behind HUD text", () -> c.showBackground, v -> c.showBackground = v)));
+                l.add(line(cycle("Text color", EmberConfig.TEXT_COLOR_NAMES,
+                        () -> EmberConfig.indexOf(EmberConfig.TEXT_COLORS, c.textColor),
+                        i -> c.textColor = EmberConfig.TEXT_COLORS[i])));
+                l.add(line(cycle("Highlight color", EmberConfig.ACCENT_COLOR_NAMES,
+                        () -> EmberConfig.indexOf(EmberConfig.ACCENT_COLORS, c.accentColor),
+                        i -> c.accentColor = EmberConfig.ACCENT_COLORS[i])));
+                l.add(line(toggle("Build name (top right)", () -> c.showVersion, v -> c.showVersion = v)));
+                l.add(line(toggle("Ember button in pause menu", () -> c.pauseMenuButton, v -> c.pauseMenuButton = v)));
+            }
+        }
+        return l;
+    }
+
+    private static Line line(Cell main) {
+        return new Line(main, null);
+    }
+
+    private static Cell toggle(String name, Supplier<Boolean> get, Consumer<Boolean> set) {
+        return new Cell(() -> name + ": " + (get.get() ? "ON" : "OFF"), () -> set.accept(!get.get()));
+    }
+
+    private static Cell cycle(String name, String[] values, IntSupplier get, IntConsumer set) {
+        return new Cell(() -> name + ": " + values[Math.floorMod(get.getAsInt(), values.length)],
+                () -> set.accept(Math.floorMod(get.getAsInt() + 1, values.length)));
+    }
+
+    private static Cell action(String name, Runnable run) {
+        return new Cell(() -> name, run);
+    }
+
+    @Override
+    public void onClose() {
+        EmberConfig.save();
+        this.minecraft.gui.setScreen(this.parent);
+    }
+}

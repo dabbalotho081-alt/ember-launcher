@@ -8,9 +8,14 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.effect.MobEffectInstance;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Draws the Ember HUD: info lines top-left, keystrokes under them, armor on the right. */
+/** Draws the Ember HUD: info top left, waypoints top centre, build name, minimap and effects top right, armor bottom right. */
 final class EmberHud {
     private static final ClickCounter LEFT = new ClickCounter();
     private static final ClickCounter RIGHT = new ClickCounter();
@@ -47,6 +52,10 @@ final class EmberHud {
         LEFT.update(mc.options.keyAttack.isDown());
         RIGHT.update(mc.options.keyUse.isDown());
 
+        int screenW = mc.getWindow().getGuiScaledWidth();
+        int screenH = mc.getWindow().getGuiScaledHeight();
+
+        // Top left: information lines, then keystrokes.
         int y = MARGIN;
         if (cfg.showFps) {
             y = line(g, font, cfg, y, "FPS", String.valueOf(mc.getFps()));
@@ -54,33 +63,134 @@ final class EmberHud {
         if (cfg.showCps) {
             y = line(g, font, cfg, y, "CPS", LEFT.cps() + " | " + RIGHT.cps());
         }
+        if (cfg.showPing) {
+            y = line(g, font, cfg, y, "Ping", ping(mc, player));
+        }
         if (cfg.showCoords) {
             String xyz = player.getBlockX() + ", " + player.getBlockY() + ", " + player.getBlockZ();
             y = line(g, font, cfg, y, "XYZ", xyz);
-            String facing = player.getDirection().toString().toLowerCase(Locale.ROOT);
-            y = line(g, font, cfg, y, "Facing", facing);
+        }
+        if (cfg.showFacing) {
+            y = line(g, font, cfg, y, "Facing", player.getDirection().toString().toLowerCase(Locale.ROOT));
+        }
+        if (cfg.showBiome && mc.level != null) {
+            y = line(g, font, cfg, y, "Biome", biome(mc, player));
+        }
+        if (cfg.showSpeed) {
+            y = line(g, font, cfg, y, "Speed", String.format(Locale.ROOT, "%.1f b/s", speed));
+        }
+        if (cfg.showClock) {
+            y = line(g, font, cfg, y, "Time", LocalTime.now().format(cfg.clock24h ? CLOCK_24 : CLOCK_12));
+        }
+        if (cfg.showMemory) {
+            Runtime rt = Runtime.getRuntime();
+            long used = (rt.totalMemory() - rt.freeMemory()) >> 20;
+            y = line(g, font, cfg, y, "Memory", used + " / " + (rt.maxMemory() >> 20) + " MB");
+        }
+        if (cfg.showServer) {
+            y = line(g, font, cfg, y, "Server", mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "Singleplayer");
         }
         if (cfg.showKeystrokes) {
             keystrokes(g, font, cfg, mc, MARGIN, y + 2);
         }
+
+        // Top centre: waypoints.
         if (cfg.showWaypoints) {
             waypoints(g, font, cfg, mc, player);
         }
-        if (cfg.showArmor) {
-            armor(g, font, cfg, player, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
-        }
+
+        // Top right: build name, minimap, potion effects.
+        int ry = MARGIN;
         if (cfg.showVersion) {
-            buildName(g, font, cfg, mc.getWindow().getGuiScaledWidth());
+            ry = buildName(g, font, cfg, screenW);
+        }
+        if (cfg.showMinimap) {
+            ry = Minimap.render(g, font, cfg, mc, player, screenW - MARGIN - 2, ry + 2);
+        }
+        if (cfg.showPotions) {
+            potions(g, font, cfg, player, screenW, ry);
+        }
+
+        // Bottom right: armor and held item.
+        if (cfg.showArmor) {
+            armor(g, font, cfg, player, screenW, screenH);
         }
     }
 
-    private static final String BUILD_NAME = "Ember " + net.fabricmc.loader.api.FabricLoader.getInstance()
+    static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
             .getModContainer("emberclient")
             .map(c -> c.getMetadata().getVersion().getFriendlyString())
             .orElse("");
+    private static final String BUILD_NAME = "Ember " + VERSION;
+    private static final DateTimeFormatter CLOCK_24 = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter CLOCK_12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ROOT);
 
-    /** "Ember 0.3" in the top right corner. */
-    private static void buildName(GuiGraphicsExtractor g, Font font, EmberConfig cfg, int screenW) {
+    private static double lastX = Double.NaN;
+    private static double lastZ;
+    private static double speed;
+
+    /** Called every client tick: horizontal speed in blocks per second, smoothed a little. */
+    static void tick(Minecraft mc) {
+        LocalPlayer p = mc.player;
+        if (p == null) {
+            lastX = Double.NaN;
+            return;
+        }
+        if (!Double.isNaN(lastX)) {
+            double now = Math.hypot(p.getX() - lastX, p.getZ() - lastZ) * 20.0;
+            speed = speed * 0.6 + now * 0.4;
+        }
+        lastX = p.getX();
+        lastZ = p.getZ();
+    }
+
+    private static String ping(Minecraft mc, LocalPlayer player) {
+        if (mc.hasSingleplayerServer()) {
+            return "0 ms";
+        }
+        var connection = mc.getConnection();
+        if (connection == null) {
+            return "-";
+        }
+        PlayerInfo info = connection.getPlayerInfo(player.getUUID());
+        return info == null ? "-" : info.getLatency() + " ms";
+    }
+
+    private static String biome(Minecraft mc, LocalPlayer player) {
+        String name = mc.level.getBiome(player.blockPosition()).getRegisteredName();
+        int colon = name.indexOf(':');
+        return (colon >= 0 ? name.substring(colon + 1) : name).replace('_', ' ');
+    }
+
+    /** Active effects with level and time left, under the minimap. */
+    private static void potions(GuiGraphicsExtractor g, Font font, EmberConfig cfg, LocalPlayer player,
+                                int screenW, int y) {
+        for (MobEffectInstance effect : player.getActiveEffects()) {
+            String name = effect.getEffect().value().getDisplayName().getString();
+            if (effect.getAmplifier() > 0) {
+                name += " " + (effect.getAmplifier() + 1);
+            }
+            String time;
+            if (effect.isInfiniteDuration()) {
+                time = "\u221E";
+            } else {
+                int secs = effect.getDuration() / 20;
+                time = (secs / 60) + ":" + String.format(Locale.ROOT, "%02d", secs % 60);
+            }
+            String text = name + "  " + time;
+            int w = font.width(text);
+            int x = screenW - MARGIN - w;
+            if (cfg.showBackground) {
+                g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
+            }
+            g.text(font, name, x, y, cfg.textColor, true);
+            g.text(font, time, x + font.width(name + "  "), y, cfg.accentColor, true);
+            y += font.lineHeight + 3;
+        }
+    }
+
+    /** "Ember 0.3" in the top right corner. Returns the y below it. */
+    private static int buildName(GuiGraphicsExtractor g, Font font, EmberConfig cfg, int screenW) {
         int w = font.width(BUILD_NAME);
         int x = screenW - MARGIN - w;
         int y = MARGIN;
@@ -89,6 +199,7 @@ final class EmberHud {
         }
         g.text(font, "Ember", x, y, cfg.accentColor, true);
         g.text(font, BUILD_NAME.substring(5), x + font.width("Ember"), y, cfg.textColor, true);
+        return y + font.lineHeight + 4;
     }
 
     /** One "Label: value" line with an optional dark panel behind it. Returns the next y. */
@@ -168,7 +279,7 @@ final class EmberHud {
     private static void armor(GuiGraphicsExtractor g, Font font, EmberConfig cfg, LocalPlayer player,
                               int screenW, int screenH) {
         int h = font.lineHeight + 3;
-        int y = screenH / 2 - (h * 5) / 2;
+        int y = screenH - MARGIN - h * 5;
         for (int i = 0; i < ARMOR.length; i++) {
             y = armorLine(g, font, cfg, ARMOR_LABEL[i], player.getItemBySlot(ARMOR[i]), screenW, y);
         }

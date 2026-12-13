@@ -585,6 +585,21 @@ bool AccountList::offlineUnlocked()
     return anyAccountIsValid() || ember::prism::unlocksOffline();
 }
 
+bool AccountList::ensureEmberPlayer()
+{
+    // Only with no accounts at all, so a profile they added or removed on purpose is never touched,
+    // and only while Prism's ownership check passes. Prism's tokens are never read.
+    if (count() != 0 || anyAccountIsValid() || !ember::prism::unlocksOffline())
+        return false;
+    auto account = MinecraftAccount::createOffline("ember_player");
+    if (!account)
+        return false;
+    account->login()->start();  // offline accounts finish at once
+    addAccount(account);
+    setDefaultAccount(account);
+    return true;
+}
+
 void AccountList::fillQueue()
 {
     if (m_defaultAccount && m_defaultAccount->shouldRefresh()) {

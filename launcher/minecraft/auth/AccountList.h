@@ -106,6 +106,9 @@ class AccountList : public QAbstractListModel {
     // Ember: offline accounts are allowed when this list, or Prism Launcher on this PC, has a
     // Microsoft account that owns Minecraft.
     bool offlineUnlocked();
+    // Ember: when Prism Launcher on this PC has a Microsoft account that owns Minecraft and Ember has no
+    // account yet, add the offline account "ember_player" and make it the default. Returns true if added.
+    bool ensureEmberPlayer();
 
     bool isActive() const;
 

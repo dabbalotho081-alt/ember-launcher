@@ -89,7 +89,6 @@ class Shell : public QWidget {
    protected:
     void paintEvent(QPaintEvent*) override;
     void resizeEvent(QResizeEvent*) override;
-    bool eventFilter(QObject* obj, QEvent* event) override;
 
    signals:
     void profileChosen(const QString& id);
@@ -118,7 +117,6 @@ class Shell : public QWidget {
     QMenu* m_modsMenu = nullptr;
     bool m_glass = false;
     QPixmap m_backdrop;
-    void applyGlow(QWidget* w);
     QPushButton* m_stop = nullptr;
     QPushButton* m_editBtn = nullptr;
     QPushButton* m_folderBtn = nullptr;

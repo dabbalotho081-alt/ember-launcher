@@ -93,19 +93,9 @@ void LaunchController::decideAccount()
         m_accountToUse = accounts->at(instanceAccountIndex);
     }
 
-    if (!accounts->anyAccountIsValid() && accounts->offlineUnlocked() && accounts->count() == 0) {
-        // Ember: Prism has a Microsoft account that owns Minecraft, so an offline account is allowed.
-        auto reply = CustomMessageBox::selectable(m_parentWidget, tr("Add an offline account"),
-                                                  tr("Prism Launcher on this PC has a Microsoft account that owns Minecraft, so you can "
-                                                     "play with an offline account.\n\n%1\n\nWould you like to add one now?")
-                                                      .arg(tr("Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, and your own skin won't show.")),
-                                                  QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
-                         ->exec();
-        if (reply == QMessageBox::Yes) {
-            APPLICATION->ShowGlobalSettings(m_parentWidget, "accounts");
-            m_accountToUse = accounts->defaultAccount();  // the offline account they just added, if any
-        }
-        return;
+    if (accounts->ensureEmberPlayer()) {
+        // Ember: Prism has a Microsoft account that owns Minecraft, so the offline profile ember_player was added.
+        m_accountToUse = accounts->defaultAccount();
     }
 
     if (!accounts->offlineUnlocked()) {
@@ -170,6 +160,18 @@ LaunchDecision LaunchController::decideLaunchMode()
         // Ember: an offline account plays the full game, offline, while Prism Launcher on this PC has a
         // Microsoft account that owns Minecraft. This is checked again at every launch.
         if (m_accountToUse->accountType() == AccountType::Offline && APPLICATION->accounts()->offlineUnlocked()) {
+            if (!APPLICATION->settings()->get("EmberOfflineNoteShown").toBool()) {
+                // said once, the first time an offline profile plays
+                CustomMessageBox::selectable(m_parentWidget, tr("Playing offline"),
+                                             tr("You're playing as %1, an offline profile. Prism Launcher on this PC has a Microsoft "
+                                                "account that owns Minecraft, so the full game runs.\n\n"
+                                                "Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, "
+                                                "and your own skin won't show.")
+                                                 .arg(m_accountToUse->profileName()),
+                                             QMessageBox::Information, QMessageBox::Ok)
+                    ->exec();
+                APPLICATION->settings()->set("EmberOfflineNoteShown", true);
+            }
             m_actualLaunchMode = LaunchMode::Offline;
             return LaunchDecision::Continue;
         }

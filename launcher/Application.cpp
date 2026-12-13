@@ -655,6 +655,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ApplicationTheme", QString());
         // Bumped when Ember changes its default look, so existing installs switch once.
         m_settings->registerSetting("EmberLookVersion", 0);
+        m_settings->registerSetting("EmberOfflineNoteShown", false);
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1020,6 +1021,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "Loading accounts...";
         m_accounts->setListFilePath("accounts.json", true);
         m_accounts->loadList();
+        m_accounts->ensureEmberPlayer();  // Ember: default offline profile when Prism owns the game
         m_accounts->fillQueue();
         qInfo() << "<> Accounts loaded.";
     }

@@ -141,8 +141,7 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    QString prismName;
-    const bool viaPrism = !m_accounts->anyAccountIsValid() && ember::prism::unlocksOffline(&prismName);
+    const bool viaPrism = !m_accounts->anyAccountIsValid() && ember::prism::unlocksOffline();
     if (!m_accounts->anyAccountIsValid() && !viaPrism) {
         QMessageBox::warning(this, tr("Error"),
                              tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
@@ -155,8 +154,7 @@ void AccountListPage::on_actionAddOffline_triggered()
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account.") + "\n\n" +
                                        tr("Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, and your own skin won't show."),
                                    this);
-    if (viaPrism && !prismName.isEmpty())
-        dialog.setUsername(prismName);
+    dialog.setUsername("ember_player");  // Ember's default offline name; it can be changed here
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }

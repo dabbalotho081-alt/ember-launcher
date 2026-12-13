@@ -854,6 +854,10 @@ SET(LAUNCHER_SOURCES
     ui/themes/DarkTheme.h
     ui/themes/EmberTheme.cpp
     ui/themes/EmberTheme.h
+    ui/ember/EmberShell.cpp
+    ui/ember/EmberShell.h
+    ui/ember/PrismBridge.cpp
+    ui/ember/PrismBridge.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h
     ui/themes/HintOverrideProxyStyle.cpp

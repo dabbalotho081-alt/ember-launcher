@@ -70,6 +70,7 @@
 #include <QStatusBar>
 #include <QTextEdit>
 #include <QToolBar>
+#include <algorithm>
 #include <QToolButton>
 #include <QWidget>
 #include <QWidgetAction>
@@ -97,6 +98,8 @@
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/ember/EmberShell.h"
+#include "ui/ember/PrismBridge.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
 #include "ui/dialogs/ExportPackDialog.h"
 #include "ui/dialogs/IconPickerDialog.h"
@@ -331,7 +334,39 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
-        ui->horizontalLayout->addWidget(view);
+
+        // Ember's own layout: a side bar and a home page around the instance list.
+        ember::ShellActions sa;
+        sa.launch = ui->actionLaunchInstance;
+        sa.kill = ui->actionKillInstance;
+        sa.edit = ui->actionEditInstance;
+        sa.folder = ui->actionViewSelectedInstFolder;
+        sa.add = ui->actionAddInstance;
+        sa.settings = ui->actionSettings;
+        sa.accounts = ui->actionManageAccounts;
+        sa.skins = ui->actionManageSkins;
+        sa.textures = ui->actionDownloadTextures;
+        auto more = new QMenu(this);
+        more->addMenu(ui->foldersMenu);
+        more->addMenu(ui->helpMenu);
+        more->addSeparator();
+        more->addAction(ui->actionCheckUpdate);
+        sa.more = more;
+        m_emberShell = new ember::Shell(view, sa, APPLICATION->logo(), ui->centralWidget);
+        ui->horizontalLayout->addWidget(m_emberShell);
+        connect(m_emberShell, &ember::Shell::profileChosen, this, &MainWindow::setSelectedInstanceById);
+        connect(m_emberShell, &ember::Shell::instancePageRequested, this, [this](const QString& page) {
+            if (m_selectedInstance)
+                APPLICATION->showInstanceWindow(m_selectedInstance, page);
+        });
+        connect(m_emberShell, &ember::Shell::playWithPrismRequested, this, &MainWindow::emberPlayWithPrism);
+        auto list = APPLICATION->instances();
+        auto refresh = [this] { QTimer::singleShot(0, this, &MainWindow::emberRefreshProfiles); };
+        connect(list, &QAbstractItemModel::rowsInserted, this, refresh);
+        connect(list, &QAbstractItemModel::rowsRemoved, this, refresh);
+        connect(list, &QAbstractItemModel::modelReset, this, refresh);
+        connect(list, &QAbstractItemModel::dataChanged, this, refresh);
+        emberRefreshProfiles();
     }
     // The cat background
     {
@@ -594,7 +629,8 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
 void MainWindow::updateMainToolBar()
 {
     ui->menuBar->setVisible(APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
-    ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
+    ui->mainToolBar->setVisible(!m_emberShell &&
+                                (ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool()));
 }
 
 void MainWindow::updateLaunchButton()
@@ -756,6 +792,8 @@ void MainWindow::defaultAccountChanged()
     repopulateAccountsMenu();
 
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
+    if (m_emberShell)
+        m_emberShell->setAccountName(account ? account->profileName() : QString());
 
     // FIXME: this needs adjustment for MSA
     if (account && account->profileName() != "") {
@@ -807,6 +845,15 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 
 void MainWindow::hideUnusedBars()
 {
+    // Ember's side bar and home page take the place of the toolbars and the status bar.
+    if (m_emberShell) {
+        for (QToolBar* bar : { ui->mainToolBar, static_cast<QToolBar*>(ui->instanceToolBar) }) {
+            bar->setVisible(false);
+            bar->toggleViewAction()->setVisible(false);
+        }
+        statusBar()->setVisible(false);
+        ui->actionToggleStatusBar->setVisible(false);
+    }
     if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
         ui->newsToolBar->setVisible(false);
         ui->newsToolBar->toggleViewAction()->setVisible(false);
@@ -1808,6 +1855,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
 
         connect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
         connect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
+        emberSyncSelection();
     } else {
         APPLICATION->settings()->set("SelectedInstance", QString());
         selectionBad();
@@ -1841,6 +1889,7 @@ void MainWindow::selectionBad()
     updateLaunchButton();
     m_nameLabel->setText(tr("No Instance Selected"));
     updateInstanceToolIcon("default");
+    emberSyncSelection();
 
     // ...and then see if we can enable the previously selected instance
     setSelectedInstanceById(APPLICATION->settings()->get("SelectedInstance").toString());
@@ -1946,5 +1995,73 @@ void MainWindow::handleInstanceRename(const QString& before, const QString& afte
 
     if (syncGroup) {
         APPLICATION->instances()->setInstanceGroup(newID, origGroup);
+    }
+}
+
+void MainWindow::emberRefreshProfiles()
+{
+    if (!m_emberShell)
+        return;
+    auto list = APPLICATION->instances();
+    QList<MinecraftInstance*> all;
+    for (int i = 0; i < list->count(); i++)
+        all << list->at(i);
+    // the most recently played first
+    std::stable_sort(all.begin(), all.end(), [](MinecraftInstance* a, MinecraftInstance* b) { return a->lastLaunch() > b->lastLaunch(); });
+    QList<ember::Profile> profiles;
+    for (auto inst : all) {
+        if (profiles.size() >= 12)
+            break;
+        profiles << ember::Profile{ inst->id(), inst->name(), inst->getStatusbarDescription(), APPLICATION->icons()->getIcon(inst->iconKey()) };
+    }
+    m_emberShell->setProfiles(profiles);
+    emberSyncSelection();
+}
+
+void MainWindow::emberSyncSelection()
+{
+    if (!m_emberShell)
+        return;
+    if (m_selectedInstance) {
+        m_emberShell->setInstance(ember::Profile{ m_selectedInstance->id(), m_selectedInstance->name(),
+                                                  m_selectedInstance->getStatusbarDescription(),
+                                                  APPLICATION->icons()->getIcon(m_selectedInstance->iconKey()) },
+                                  m_selectedInstance->isRunning());
+    } else {
+        m_emberShell->setInstance(ember::Profile{}, false);
+    }
+    const auto prism = ember::prism::detect();
+    m_emberShell->setPrismState(prism.ready(), prism.status());
+}
+
+void MainWindow::emberPlayWithPrism()
+{
+    if (!m_selectedInstance)
+        return;
+    const auto prism = ember::prism::detect();
+    m_emberShell->setPrismState(prism.ready(), prism.status());
+    if (!prism.ready()) {
+        CustomMessageBox::selectable(this, tr("Play with Prism sign-in"),
+                                     prism.status() + "\n\n" +
+                                         tr("To play the full game this way, install Prism Launcher from prismlauncher.org, sign in "
+                                            "there with the Microsoft account that owns Minecraft, then come back and press Play with "
+                                            "Prism sign-in again. Ember never reads Prism's sign-in; Prism signs in itself."),
+                                     QMessageBox::Information)
+            ->show();
+        return;
+    }
+    bool copied = false;
+    const QString error = ember::prism::play(prism, m_selectedInstance->instanceRoot(), m_selectedInstance->id(), &copied);
+    if (!error.isEmpty()) {
+        CustomMessageBox::selectable(this, tr("Play with Prism sign-in"), error, QMessageBox::Warning)->show();
+        return;
+    }
+    if (copied) {
+        CustomMessageBox::selectable(this, tr("Play with Prism sign-in"),
+                                     tr("Copied \"%1\" into Prism and asked Prism to start it.\n\nWorlds you make while playing "
+                                        "this way are saved in Prism's copy of the profile.")
+                                         .arg(m_selectedInstance->name()),
+                                     QMessageBox::Information)
+            ->show();
     }
 }

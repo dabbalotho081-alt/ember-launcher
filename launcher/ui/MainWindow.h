@@ -63,6 +63,10 @@ class InstanceTask;
 namespace Ui {
 class MainWindow;
 }
+namespace ember {
+class Shell;
+}
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -260,6 +264,11 @@ class MainWindow : public QMainWindow {
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 
     MinecraftInstance* m_selectedInstance = nullptr;
+    // Ember's own main window layout
+    ember::Shell* m_emberShell = nullptr;
+    void emberRefreshProfiles();
+    void emberSyncSelection();
+    void emberPlayWithPrism();
     QString m_currentInstIcon;
 
     // managed by the application object

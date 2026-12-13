@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Ember Launcher - a fork of Prism Launcher, not affiliated with or endorsed by it.
+ */
+#include "PrismBridge.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QStringList>
+#include <QTextStream>
+
+namespace ember::prism {
+
+static QString tr(const char* s)
+{
+    return QCoreApplication::translate("EmberPrismBridge", s);
+}
+
+QString Info::status() const
+{
+    if (exe.isEmpty() && dataDir.isEmpty())
+        return tr("Prism Launcher isn't installed on this PC.");
+    if (exe.isEmpty())
+        return tr("Found Prism's data folder, but not the Prism app itself.");
+    if (!hasAccount)
+        return tr("Prism is installed but has no Microsoft account signed in.");
+    return tr("Prism is signed in. Play with Prism starts this profile through Prism.");
+}
+
+static QStringList dataCandidates()
+{
+    QStringList out;
+    const QString env = qEnvironmentVariable("EMBER_PRISM_DATA");  // for a portable Prism
+    if (!env.isEmpty())
+        out << env;
+#if defined(Q_OS_WIN)
+    out << qEnvironmentVariable("APPDATA") + "/PrismLauncher";
+#elif defined(Q_OS_MACOS)
+    out << QDir::homePath() + "/Library/Application Support/PrismLauncher";
+#else
+    out << QDir::homePath() + "/.local/share/PrismLauncher";
+    out << QDir::homePath() + "/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher";
+#endif
+    return out;
+}
+
+static QStringList exeCandidates(const QString& dataDir)
+{
+    QStringList out;
+    const QString env = qEnvironmentVariable("EMBER_PRISM_EXE");
+    if (!env.isEmpty())
+        out << env;
+#if defined(Q_OS_WIN)
+    out << qEnvironmentVariable("LOCALAPPDATA") + "/Programs/PrismLauncher/prismlauncher.exe";
+    out << qEnvironmentVariable("ProgramFiles") + "/PrismLauncher/prismlauncher.exe";
+    out << qEnvironmentVariable("ProgramFiles(x86)") + "/PrismLauncher/prismlauncher.exe";
+    out << QDir::homePath() + "/scoop/apps/prismlauncher/current/prismlauncher.exe";
+    if (!dataDir.isEmpty())
+        out << dataDir + "/prismlauncher.exe";  // a portable copy keeps its data beside the program
+#else
+    Q_UNUSED(dataDir)
+    const QString onPath = QStandardPaths::findExecutable("prismlauncher");
+    if (!onPath.isEmpty())
+        out << onPath;
+    out << "/Applications/Prism Launcher.app/Contents/MacOS/prismlauncher";
+#endif
+    return out;
+}
+
+// Only asks whether a Microsoft account with a game profile is listed. Nothing else in the
+// file is looked at or kept.
+static bool hasMicrosoftAccount(const QString& dataDir)
+{
+    QFile f(dataDir + "/accounts.json");
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    f.close();
+    const QJsonArray accounts = doc.object().value("accounts").toArray();
+    for (const QJsonValue& v : accounts) {
+        const QJsonObject a = v.toObject();
+        if (a.value("type").toString() != "MSA")
+            continue;
+        if (!a.value("profile").toObject().value("name").toString().isEmpty())
+            return true;
+    }
+    return false;
+}
+
+static QString instancesDirOf(const QString& dataDir)
+{
+    QString dir = "instances";
+    QFile cfg(dataDir + "/prismlauncher.cfg");
+    if (cfg.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&cfg);
+        while (!in.atEnd()) {
+            const QString line = in.readLine().trimmed();
+            if (line.startsWith("InstanceDir=")) {
+                dir = line.mid(12).trimmed();
+                break;
+            }
+        }
+    }
+    if (dir.isEmpty())
+        dir = "instances";
+    return QDir::isAbsolutePath(dir) ? QDir::cleanPath(dir) : QDir::cleanPath(dataDir + "/" + dir);
+}
+
+Info detect()
+{
+    Info info;
+    for (const QString& d : dataCandidates()) {
+        if (QFileInfo(d).isDir()) {
+            info.dataDir = d;
+            break;
+        }
+    }
+    for (const QString& e : exeCandidates(info.dataDir)) {
+        if (!e.isEmpty() && QFileInfo(e).isExecutable()) {
+            info.exe = e;
+            break;
+        }
+    }
+    if (!info.dataDir.isEmpty()) {
+        info.hasAccount = hasMicrosoftAccount(info.dataDir);
+        info.instancesDir = instancesDirOf(info.dataDir);
+    }
+    return info;
+}
+
+static bool copyTree(const QString& from, const QString& to)
+{
+    QDir src(from);
+    if (!QDir().mkpath(to))
+        return false;
+    QDirIterator it(from, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        const QFileInfo fi = it.fileInfo();
+        if (fi.isSymLink())
+            continue;
+        const QString target = to + "/" + src.relativeFilePath(fi.filePath());
+        if (fi.isDir()) {
+            if (!QDir().mkpath(target))
+                return false;
+        } else if (!QFile::copy(fi.filePath(), target)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+QString play(const Info& info, const QString& instanceRoot, const QString& instanceId, bool* copied)
+{
+    if (copied)
+        *copied = false;
+    if (!info.ready())
+        return info.status();
+    if (instanceId.isEmpty() || instanceId.contains('/') || instanceId.contains('\\') || instanceId.startsWith('.'))
+        return tr("This profile's folder name can't be used in Prism.");
+    const QString target = info.instancesDir + "/" + instanceId;
+    if (!QFileInfo(target).exists()) {
+        if (!QFileInfo(instanceRoot + "/instance.cfg").exists())
+            return tr("Couldn't find this profile's files.");
+        if (!copyTree(instanceRoot, target)) {
+            QDir(target).removeRecursively();
+            return tr("Couldn't copy the profile into Prism's instances folder.");
+        }
+        if (copied)
+            *copied = true;
+    }
+    if (!QProcess::startDetached(info.exe, { "--launch", instanceId }))
+        return tr("Couldn't start Prism Launcher.");
+    return QString();
+}
+
+}  // namespace ember::prism

@@ -117,6 +117,7 @@
    <addaction name="actionEditInstance"/>
    <addaction name="actionChangeInstGroup"/>
    <addaction name="actionViewSelectedInstFolder"/>
+   <addaction name="actionDownloadTextures"/>
    <addaction name="actionExportInstance"/>
    <addaction name="actionCopyInstance"/>
    <addaction name="actionDeleteInstance"/>
@@ -146,6 +147,7 @@
     <addaction name="actionEditInstance"/>
     <addaction name="actionChangeInstGroup"/>
     <addaction name="actionViewSelectedInstFolder"/>
+    <addaction name="actionDownloadTextures"/>
     <addaction name="actionExportInstance"/>
     <addaction name="actionCopyInstance"/>
     <addaction name="actionDeleteInstance"/>
@@ -445,6 +447,17 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+D</string>
+   </property>
+  </action>
+  <action name="actionDownloadTextures">
+   <property name="icon">
+    <iconset theme="resourcepacks"/>
+   </property>
+   <property name="text">
+    <string>Download &amp;textures</string>
+   </property>
+   <property name="toolTip">
+    <string>Download the five Ember texture packs into the selected instance.</string>
    </property>
   </action>
   <action name="actionExportInstance">

@@ -1579,6 +1579,81 @@ void MainWindow::on_actionDeleteInstance_triggered()
     selectionBad();
 }
 
+void MainWindow::on_actionDownloadTextures_triggered()
+{
+    if (!m_selectedInstance) {
+        return;
+    }
+    auto mcInstance = std::dynamic_pointer_cast<MinecraftInstance>(m_selectedInstance);
+    if (!mcInstance) {
+        return;
+    }
+    const QString dir = mcInstance->resourcePacksDir();
+    if (!FS::ensureFolderPathExists(dir)) {
+        CustomMessageBox::selectable(this, tr("Download textures"), tr("Couldn't create the folder %1.").arg(dir),
+                                     QMessageBox::Critical)
+            ->show();
+        return;
+    }
+
+    // Ember's own packs, published by the ember-client-textures build on GitHub.
+    const QString base = "https://github.com/dabbalotho081-alt/ember-client-textures/releases/latest/download/";
+    const QStringList packs = { "Ember PvP", "Ember Realism", "Ember Dark UI", "Ember Clear View", "Ember Flat" };
+
+    NetJob::Ptr job{ new NetJob(tr("Download Ember textures"), APPLICATION->network()) };
+    job->setAskRetry(false);
+    QList<QPair<QString, QString>> files;  // part file, final file
+    for (const auto& pack : packs) {
+        const QString remote = QString(pack).replace(' ', '-') + ".zip";
+        const QString finalPath = FS::PathCombine(dir, pack + ".zip");
+        const QString partPath = finalPath + ".part";
+        QFile::remove(partPath);
+        job->addNetAction(Net::Request::makeFile(QUrl(base + remote), partPath));
+        files.append({ partPath, finalPath });
+    }
+
+    ProgressDialog progress(this);
+    progress.execWithTask(job.get());
+
+    QStringList done;
+    QStringList failed;
+    for (int i = 0; i < files.size(); i++) {
+        const auto& [partPath, finalPath] = files[i];
+        QFile part(partPath);
+        bool ok = false;
+        if (part.open(QIODevice::ReadOnly)) {
+            ok = part.size() > 4 && part.read(2) == "PK";
+            part.close();
+        }
+        if (ok) {
+            QFile::remove(finalPath);
+            ok = QFile::rename(partPath, finalPath);
+        }
+        if (ok) {
+            done.append(packs[i]);
+        } else {
+            QFile::remove(partPath);
+            failed.append(packs[i]);
+        }
+    }
+
+    if (failed.isEmpty()) {
+        CustomMessageBox::selectable(this, tr("Textures downloaded"),
+                                     tr("The five Ember texture packs are in %1.\n\n"
+                                        "Turn them on in game under Options > Resource Packs. "
+                                        "They are made for Minecraft 26.4 and work back to 1.21.11.")
+                                         .arg(m_selectedInstance->name()),
+                                     QMessageBox::Information)
+            ->show();
+    } else {
+        CustomMessageBox::selectable(this, tr("Download textures"),
+                                     tr("These packs didn't download: %1.\n\nCheck your internet connection and try again.")
+                                         .arg(failed.join(", ")),
+                                     QMessageBox::Warning)
+            ->show();
+    }
+}
+
 void MainWindow::on_actionExportInstanceZip_triggered()
 {
     if (m_selectedInstance) {
@@ -1830,6 +1905,7 @@ void MainWindow::setInstanceActionsEnabled(bool enabled)
     ui->actionDeleteInstance->setEnabled(enabled);
     ui->actionCopyInstance->setEnabled(enabled);
     ui->actionCreateInstanceShortcut->setEnabled(enabled);
+    ui->actionDownloadTextures->setEnabled(enabled);
 }
 
 void MainWindow::refreshCurrentInstance()

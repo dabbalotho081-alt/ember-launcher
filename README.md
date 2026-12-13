@@ -25,6 +25,8 @@ reports about this build.
 - One GitHub Actions workflow (`.github/workflows/ember-windows.yml`) builds a
   Windows installer (`EmberLauncher-Setup.exe`) and a portable zip and publishes
   them as the `latest` release.
+- A **Download textures** button that puts the five Ember texture packs from
+  [ember-client-textures](https://github.com/dabbalotho081-alt/ember-client-textures) into the selected instance.
 
 Modrinth and CurseForge browsing work as in Prism Launcher (CurseForge needs your own API key).
 

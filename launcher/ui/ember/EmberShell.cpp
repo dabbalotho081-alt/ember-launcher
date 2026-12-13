@@ -10,7 +10,13 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QComboBox>
 #include <QMenu>
+#include <QResizeEvent>
+#include <QStyleOption>
+#include <QPropertyAnimation>
+#include <QGraphicsDropShadowEffect>
+#include <QSignalBlocker>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
@@ -65,6 +71,21 @@ QPushButton#EmberTile:disabled { color: #6e6e7a; }
 QPushButton#EmberSmall { border: 1px solid #2a2a33; border-radius: 16px; padding: 0 16px; min-height: 32px;
     color: #f4f4f6; background-color: #1a1a20; font-weight: 600; }
 QPushButton#EmberSmall:hover { border-color: #ff8a3d; }
+QPushButton#EmberMods { border: 1px solid rgba(255,138,61,150); border-radius: 18px; padding: 0 14px; min-height: 36px;
+    color: #ffcfa8; background-color: rgba(30,18,10,150); font-weight: 700; font-size: 12px; }
+QPushButton#EmberMods:hover { border-color: #ff8a3d; background-color: rgba(60,30,12,190); }
+QPushButton#EmberMods:disabled { color: #6e6e7a; border-color: rgba(255,255,255,30); }
+QComboBox#EmberPicker { border: 1px solid rgba(255,255,255,50); border-radius: 18px; padding: 0 34px 0 14px; min-height: 36px;
+    color: #f4f4f6; background-color: rgba(10,10,14,170); font-weight: 600; }
+QComboBox#EmberPicker:hover { border-color: #ff8a3d; }
+QComboBox#EmberPicker::drop-down { border: none; width: 28px; }
+QComboBox#EmberPicker QAbstractItemView { background-color: #17171c; color: #f4f4f6; border: 1px solid #2a2a33;
+    selection-background-color: #3a2416; selection-color: #ffffff; padding: 4px; }
+QMenu { background-color: #17171c; color: #f4f4f6; border: 1px solid #2a2a33; padding: 6px; }
+QMenu::item { padding: 8px 22px; border-radius: 8px; }
+QMenu::item:selected { background-color: #3a2416; }
+QMenu::item:disabled { color: #8a8a96; }
+QMenu::separator { height: 1px; background: #2a2a33; margin: 5px 8px; }
 QScrollArea { background: transparent; border: none; }
 #EmberCards { background: transparent; }
 QPushButton#EmberPrism { border: 1px solid #ff8a3d; border-radius: 18px; padding: 0 16px; min-height: 36px;
@@ -75,6 +96,48 @@ QPushButton#EmberPrism:disabled { color: #6e6e7a; border-color: rgba(255,255,255
 #EmberRichTitle { color: #f4f4f6; font-size: 14px; font-weight: 700; background: transparent; }
 #EmberRichText { color: #8f8f9c; font-size: 12px; background: transparent; }
 #EmberProfiles QAbstractItemView { background-color: #141419; border: 1px solid #22222a; border-radius: 16px; padding: 8px; color: #e9e9ee; }
+)";
+
+// Liquid Glass: the same layout, as frosted panels with light edges over a soft coloured backdrop.
+static const char* kGlassStyle = R"(
+#EmberShell { background: transparent; }
+#EmberSide { background-color: rgba(255,255,255,18); border-right: 1px solid rgba(255,255,255,45); }
+#EmberVersionTag { color: rgba(255,255,255,140); }
+QPushButton#EmberNav { color: #e6e1ee; border-radius: 14px; }
+QPushButton#EmberNav:hover { background-color: rgba(255,255,255,26); color: #ffffff; }
+QPushButton#EmberNav:checked { background-color: rgba(255,255,255,40); color: #ffffff; border: 1px solid rgba(255,255,255,70);
+    border-top-color: rgba(255,255,255,120); }
+QPushButton#EmberAccount { background-color: rgba(255,255,255,22); border: 1px solid rgba(255,255,255,60); border-radius: 18px; }
+QPushButton#EmberAccount:hover { background-color: rgba(255,255,255,36); border-color: rgba(255,255,255,110); }
+#EmberPageHint { color: #d7d1e2; }
+#EmberSub { color: #f1ecf6; }
+#EmberSection { color: #ece6f4; }
+QPushButton#EmberGhost { background-color: rgba(255,255,255,30); border: 1px solid rgba(255,255,255,70);
+    border-top-color: rgba(255,255,255,130); }
+QPushButton#EmberGhost:hover { background-color: rgba(255,255,255,48); border-color: rgba(255,255,255,140); }
+QPushButton#EmberCard { background-color: rgba(255,255,255,22); border: 1px solid rgba(255,255,255,55);
+    border-top-color: rgba(255,255,255,110); border-radius: 22px; }
+QPushButton#EmberCard:hover { background-color: rgba(255,255,255,36); border-color: rgba(255,255,255,120); }
+QPushButton#EmberCard:checked { background-color: rgba(255,255,255,42); border: 2px solid rgba(255,200,150,230); }
+QPushButton#EmberTile { background-color: rgba(255,255,255,22); border: 1px solid rgba(255,255,255,55);
+    border-top-color: rgba(255,255,255,110); border-radius: 24px; }
+QPushButton#EmberTile:hover { background-color: rgba(255,255,255,36); border-color: rgba(255,255,255,120); }
+QPushButton#EmberSmall { background-color: rgba(255,255,255,26); border: 1px solid rgba(255,255,255,65); border-radius: 16px; }
+QPushButton#EmberSmall:hover { background-color: rgba(255,255,255,42); }
+QPushButton#EmberMods { background-color: rgba(255,255,255,30); border: 1px solid rgba(255,220,190,150);
+    border-top-color: rgba(255,240,225,210); color: #fff1e4; }
+QPushButton#EmberMods:hover { background-color: rgba(255,255,255,48); }
+QComboBox#EmberPicker { background-color: rgba(255,255,255,30); border: 1px solid rgba(255,255,255,75);
+    border-top-color: rgba(255,255,255,140); }
+QComboBox#EmberPicker QAbstractItemView { background-color: #352f42; border: 1px solid rgba(255,255,255,70); }
+QPushButton#EmberPrism { background-color: rgba(255,255,255,24); border: 1px solid rgba(255,210,170,190); color: #ffe2c8; }
+QPushButton#EmberPrism:hover { background-color: rgba(255,255,255,40); }
+#EmberPrismNote { color: #efe9f5; }
+#EmberRichText { color: rgba(255,255,255,175); }
+QMenu { background-color: #352f42; border: 1px solid rgba(255,255,255,75); border-radius: 16px; }
+QMenu::item:selected { background-color: rgba(255,255,255,40); }
+#EmberProfiles QAbstractItemView { background-color: rgba(255,255,255,16); border: 1px solid rgba(255,255,255,55);
+    border-radius: 22px; color: #ffffff; }
 )";
 
 // ------------------------------------------------------------------ line icons
@@ -256,13 +319,60 @@ void Hero::timerEvent(QTimerEvent* e)
     update();
 }
 
+void Hero::setGlass(bool glass)
+{
+    m_glass = glass;
+    // the glass pane lets the backdrop show through, so it isn't opaque any more
+    setAttribute(Qt::WA_OpaquePaintEvent, !glass);
+    update();
+}
+
 void Hero::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF r = rect();
     QPainterPath clip;
-    clip.addRoundedRect(r, 22, 22);
+    clip.addRoundedRect(r, m_glass ? 30 : 22, m_glass ? 30 : 22);
+    if (m_glass) {
+        // a frosted pane: a light wash, a bright sheen across the top, a thin lit edge
+        p.setClipPath(clip);
+        p.fillRect(r, QColor(255, 255, 255, 26));
+        QLinearGradient sheen(r.topLeft(), r.bottomLeft());
+        sheen.setColorAt(0, QColor(255, 255, 255, 70));
+        sheen.setColorAt(0.28, QColor(255, 255, 255, 14));
+        sheen.setColorAt(1, QColor(255, 255, 255, 0));
+        p.fillRect(r, sheen);
+        const float breathe = 0.85f + 0.15f * qSin(m_t * 0.9f);
+        QRadialGradient warm(QPointF(r.width() * 0.2, r.height() * 1.1), r.width() * 0.6);
+        warm.setColorAt(0, QColor(255, 150, 70, int(90 * breathe)));
+        warm.setColorAt(1, QColor(255, 150, 70, 0));
+        p.fillRect(r, warm);
+        p.setPen(Qt::NoPen);
+        for (const Spark& s : m_sparks) {
+            float y = s.y - m_t * s.speed * 0.6f;
+            y = y - qFloor(y);
+            const float x = s.x + 0.02f * qSin(m_t * 0.8f + s.phase);
+            const QPointF c(x * r.width(), y * r.height());
+            const int a = qBound(0, int(150 * y * (0.6 + 0.4 * qSin(m_t * 3 + s.phase))), 255);
+            QRadialGradient g(c, s.r * 3.5);
+            g.setColorAt(0, QColor(255, 245, 230, a));
+            g.setColorAt(1, QColor(255, 200, 150, 0));
+            p.setBrush(g);
+            p.drawEllipse(c, s.r * 3.5, s.r * 3.5);
+        }
+        p.setClipping(false);
+        QLinearGradient edge(r.topLeft(), r.bottomLeft());
+        edge.setColorAt(0, QColor(255, 255, 255, 150));
+        edge.setColorAt(0.5, QColor(255, 255, 255, 50));
+        edge.setColorAt(1, QColor(255, 255, 255, 90));
+        p.setPen(QPen(QBrush(edge), m_running ? 2.0 : 1.2));
+        if (m_running)
+            p.setPen(QPen(QColor(255, 190, 140, 230), 2));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(r.adjusted(0.8, 0.8, -0.8, -0.8), 30, 30);
+        return;
+    }
     p.fillRect(r, QColor(17, 17, 21));
     p.setClipPath(clip);
 
@@ -417,6 +527,23 @@ QWidget* Shell::makeSideBar(const QIcon& logo)
     return side;
 }
 
+// The profile picker beside PLAY, with its own drawn chevron.
+class Picker : public QComboBox {
+   public:
+    using QComboBox::QComboBox;
+
+   protected:
+    void paintEvent(QPaintEvent* e) override
+    {
+        QComboBox::paintEvent(e);
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(QColor(255, 190, 140), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        const QPointF c(width() - 18, height() / 2.0 + 1);
+        p.drawPolyline(QPolygonF({ c + QPointF(-4.5, -2.5), c + QPointF(0, 2), c + QPointF(4.5, -2.5) }));
+    }
+};
+
 static QPushButton* ghost(const QString& text, int kind)
 {
     auto b = new QPushButton(lineIcon(kind, QColor(240, 240, 244)), " " + text);
@@ -469,6 +596,24 @@ QWidget* Shell::makeHome()
     m_stop->setIconSize(QSize(16, 16));
     m_editBtn = ghost(tr("Edit"), PenIcon);
     m_modsBtn = ghost(tr("Mods"), PuzzleIcon);
+    m_modsBtn->setObjectName("EmberMods");
+    m_modsBtn->setText(" " + tr("Mods") + "  " + QChar(0x25BE));
+    m_modsBtn->setToolTip(tr("Get mods from Modrinth and CurseForge, see installed mods, or open the mods folder"));
+    m_picker = new Picker;
+    m_picker->setObjectName("EmberPicker");
+    m_picker->setToolTip(tr("Choose the profile, and with it the Minecraft version, that PLAY starts"));
+    m_picker->setCursor(Qt::PointingHandCursor);
+    m_picker->setMinimumWidth(220);
+    m_picker->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    connect(m_picker, &QComboBox::activated, this, [this](int i) {
+        const QString id = m_picker->itemData(i).toString();
+        if (id == "__new") {
+            if (m_actions.add)
+                m_actions.add->trigger();
+        } else if (!id.isEmpty()) {
+            emit profileChosen(id);
+        }
+    });
     m_folderBtn = ghost(tr("Folder"), FolderIcon);
     if (m_actions.launch)
         connect(m_play, &QPushButton::clicked, m_actions.launch, &QAction::trigger);
@@ -478,12 +623,19 @@ QWidget* Shell::makeHome()
         connect(m_editBtn, &QPushButton::clicked, m_actions.edit, &QAction::trigger);
     if (m_actions.folder)
         connect(m_folderBtn, &QPushButton::clicked, m_actions.folder, &QAction::trigger);
-    connect(m_modsBtn, &QPushButton::clicked, this, [this] { emit instancePageRequested("mods"); });
+    connect(m_modsBtn, &QPushButton::clicked, this, [this] {
+        if (m_modsMenu)
+            m_modsMenu->exec(m_modsBtn->mapToGlobal(QPoint(0, m_modsBtn->height() + 4)));
+        else
+            emit instancePageRequested("mods");
+    });
     buttons->addWidget(m_play);
     buttons->addWidget(m_stop);
-    buttons->addSpacing(6);
-    buttons->addWidget(m_editBtn);
+    buttons->addSpacing(4);
+    buttons->addWidget(m_picker);
     buttons->addWidget(m_modsBtn);
+    buttons->addSpacing(10);
+    buttons->addWidget(m_editBtn);
     buttons->addWidget(m_folderBtn);
     buttons->addStretch();
     hl->addLayout(buttons);
@@ -660,6 +812,10 @@ void Shell::setInstance(const Profile& profile, bool running)
     m_bigIcon->setPixmap(has ? profile.icon.pixmap(64, 64) : lineIcon(SparkIcon, QColor(255, 160, 96)).pixmap(64, 64));
     m_hero->setRunning(running);
     m_modsBtn->setEnabled(has);
+    if (m_picker) {
+        QSignalBlocker block(m_picker);
+        m_picker->setCurrentIndex(qMax(0, m_picker->findData(m_current)));
+    }
     for (auto b : m_cards->findChildren<QPushButton*>())
         b->setChecked(b->property("profileId").toString() == m_current && has);
     syncActions();
@@ -691,7 +847,19 @@ void Shell::rebuildCards()
         delete item->widget();
         delete item;
     }
+    if (m_picker) {
+        QSignalBlocker block(m_picker);
+        m_picker->clear();
+        for (const Profile& pr : m_profiles)
+            m_picker->addItem(pr.icon, pr.name + "   " + pr.subtitle.section(',', 0, 0), pr.id);
+        m_picker->insertSeparator(m_picker->count());
+        m_picker->addItem(lineIcon(PlusIcon, QColor(255, 160, 96)), tr("New profile or version..."), QString("__new"));
+        m_picker->setCurrentIndex(qMax(0, m_picker->findData(m_current)));
+    }
+    int shown = 0;
     for (const Profile& pr : m_profiles) {
+        if (shown++ >= 8)
+            break;
         auto c = richButton("EmberCard", pr.icon.pixmap(40, 40), pr.name, pr.subtitle.section(',', 0, 0));
         c->setCheckable(true);
         c->setChecked(pr.id == m_current);
@@ -701,6 +869,7 @@ void Shell::rebuildCards()
         c->setToolTip(pr.name);
         const QString id = pr.id;
         connect(c, &QPushButton::clicked, this, [this, id] { emit profileChosen(id); });
+        applyGlow(c);
         m_cardsLayout->addWidget(c);
     }
     auto add = richButton("EmberCard", lineIcon(PlusIcon, QColor(255, 160, 96)).pixmap(28, 28), tr("New profile"), QString());
@@ -708,6 +877,7 @@ void Shell::rebuildCards()
     add->setCursor(Qt::PointingHandCursor);
     if (m_actions.add)
         connect(add, &QPushButton::clicked, m_actions.add, &QAction::trigger);
+    applyGlow(add);
     m_cardsLayout->addWidget(add);
     m_cardsLayout->addStretch();
 }
@@ -723,6 +893,112 @@ void Shell::syncActions()
     m_folderBtn->setEnabled(on(m_actions.folder));
     // Clickable when Prism isn't ready too, so it can say what's missing.
     m_prismBtn->setEnabled(!m_current.isEmpty() && !running);
+}
+
+void Shell::setModsMenu(QMenu* menu)
+{
+    m_modsMenu = menu;
+}
+
+void Shell::setGlass(bool glass)
+{
+    if (glass == m_glass)
+        return;
+    m_glass = glass;
+    setStyleSheet(glass ? QString(kShellStyle) + kGlassStyle : QString(kShellStyle));
+    m_hero->setGlass(glass);
+    for (auto w : findChildren<QPushButton*>()) {
+        const QString n = w->objectName();
+        if (n == "EmberCard" || n == "EmberTile" || n == "EmberPlay")
+            applyGlow(w);
+    }
+    m_backdrop = QPixmap();
+    update();
+}
+
+// In the glass look, cards, tiles and PLAY light up with a soft glow that fades in on hover.
+void Shell::applyGlow(QWidget* w)
+{
+    if (!m_glass) {
+        if (w->property("emberGlow").toBool()) {
+            w->removeEventFilter(this);
+            w->setGraphicsEffect(nullptr);
+            w->setProperty("emberGlow", false);
+        }
+        return;
+    }
+    if (w->property("emberGlow").toBool())
+        return;
+    auto glow = new QGraphicsDropShadowEffect(w);
+    glow->setOffset(0, 0);
+    glow->setBlurRadius(0);
+    glow->setColor(QColor(255, 200, 160, 0));
+    w->setGraphicsEffect(glow);
+    w->setProperty("emberGlow", true);
+    w->installEventFilter(this);
+}
+
+bool Shell::eventFilter(QObject* obj, QEvent* event)
+{
+    if ((event->type() == QEvent::Enter || event->type() == QEvent::Leave) && obj->property("emberGlow").toBool()) {
+        auto w = static_cast<QWidget*>(obj);
+        if (auto glow = qobject_cast<QGraphicsDropShadowEffect*>(w->graphicsEffect())) {
+            const bool in = event->type() == QEvent::Enter;
+            auto blur = new QPropertyAnimation(glow, "blurRadius", glow);
+            blur->setDuration(220);
+            blur->setEasingCurve(QEasingCurve::OutCubic);
+            blur->setEndValue(in ? 34.0 : 0.0);
+            auto colour = new QPropertyAnimation(glow, "color", glow);
+            colour->setDuration(220);
+            colour->setEasingCurve(QEasingCurve::OutCubic);
+            colour->setEndValue(QColor(255, 200, 160, in ? 150 : 0));
+            blur->start(QAbstractAnimation::DeleteWhenStopped);
+            colour->start(QAbstractAnimation::DeleteWhenStopped);
+        }
+    }
+    return QWidget::eventFilter(obj, event);
+}
+
+void Shell::resizeEvent(QResizeEvent* e)
+{
+    m_backdrop = QPixmap();
+    QWidget::resizeEvent(e);
+}
+
+void Shell::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    if (!m_glass) {
+        QStyleOption opt;
+        opt.initFrom(this);
+        style()->drawPrimitive(QStyle::PE_Widget, &opt, &p, this);
+        return;
+    }
+    if (m_backdrop.size() != size()) {
+        // Ember's own backdrop for the glass: deep dusk colours with large soft glows behind the panes.
+        m_backdrop = QPixmap(size());
+        QPainter b(&m_backdrop);
+        b.setRenderHint(QPainter::Antialiasing);
+        const QRectF r = rect();
+        QLinearGradient base(r.topLeft(), r.bottomRight());
+        base.setColorAt(0, QColor(38, 30, 62));
+        base.setColorAt(0.5, QColor(46, 30, 44));
+        base.setColorAt(1, QColor(58, 32, 22));
+        b.fillRect(r, base);
+        auto blob = [&](double fx, double fy, double fr, QColor c) {
+            QRadialGradient g(QPointF(r.width() * fx, r.height() * fy), qMax(r.width(), r.height()) * fr);
+            g.setColorAt(0, c);
+            c.setAlpha(0);
+            g.setColorAt(1, c);
+            b.fillRect(r, g);
+        };
+        blob(0.18, 0.95, 0.55, QColor(255, 128, 50, 150));
+        blob(0.85, 0.10, 0.45, QColor(255, 196, 120, 95));
+        blob(0.78, 0.70, 0.50, QColor(150, 96, 230, 95));
+        blob(0.05, 0.05, 0.40, QColor(70, 130, 220, 80));
+        blob(0.50, 0.45, 0.35, QColor(255, 120, 160, 40));
+    }
+    p.drawPixmap(0, 0, m_backdrop);
 }
 
 }  // namespace ember

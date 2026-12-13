@@ -69,7 +69,9 @@
 #include <QShortcut>
 #include <QStatusBar>
 #include <QTextEdit>
+#include <QLibrary>
 #include <QToolBar>
+#include "settings/Setting.h"
 #include <algorithm>
 #include <QToolButton>
 #include <QWidget>
@@ -107,6 +109,8 @@
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/dialogs/ResourceDownloadDialog.h"
+#include "tasks/ConcurrentTask.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
@@ -360,6 +364,34 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
                 APPLICATION->showInstanceWindow(m_selectedInstance, page);
         });
         connect(m_emberShell, &ember::Shell::playWithPrismRequested, this, &MainWindow::emberPlayWithPrism);
+
+        // The small Mods button beside PLAY
+        auto modsMenu = new QMenu(this);
+        connect(modsMenu, &QMenu::aboutToShow, this, [this, modsMenu] {
+            modsMenu->clear();
+            const bool curseForge = APPLICATION->capabilities().testFlag(Application::SupportsFlame);
+            modsMenu->addAction(curseForge ? tr("Get mods from Modrinth and CurseForge...") : tr("Get mods from Modrinth..."), this,
+                                &MainWindow::emberGetMods);
+            modsMenu->addAction(tr("Installed mods"), this, [this] {
+                if (m_selectedInstance)
+                    APPLICATION->showInstanceWindow(m_selectedInstance, "mods");
+            });
+            modsMenu->addAction(tr("Open mods folder"), this, [this] {
+                if (m_selectedInstance)
+                    DesktopServices::openPath(m_selectedInstance->modsRoot(), true);
+            });
+            if (!curseForge) {
+                modsMenu->addSeparator();
+                modsMenu->addAction(tr("CurseForge needs your API key: add it in Settings > APIs"), this,
+                                    [this] { APPLICATION->ShowGlobalSettings(this, "apis"); });
+            }
+        });
+        m_emberShell->setModsMenu(modsMenu);
+
+        // Liquid Glass follows the theme picked in Settings > Appearance.
+        if (auto themeSetting = APPLICATION->settings()->getSetting("ApplicationTheme"))
+            connect(themeSetting.get(), &Setting::SettingChanged, this, [this] { QTimer::singleShot(0, this, &MainWindow::emberApplyLook); });
+        QTimer::singleShot(0, this, &MainWindow::emberApplyLook);
         auto list = APPLICATION->instances();
         auto refresh = [this] { QTimer::singleShot(0, this, &MainWindow::emberRefreshProfiles); };
         connect(list, &QAbstractItemModel::rowsInserted, this, refresh);
@@ -2010,8 +2042,6 @@ void MainWindow::emberRefreshProfiles()
     std::stable_sort(all.begin(), all.end(), [](MinecraftInstance* a, MinecraftInstance* b) { return a->lastLaunch() > b->lastLaunch(); });
     QList<ember::Profile> profiles;
     for (auto inst : all) {
-        if (profiles.size() >= 12)
-            break;
         profiles << ember::Profile{ inst->id(), inst->name(), inst->getStatusbarDescription(), APPLICATION->icons()->getIcon(inst->iconKey()) };
     }
     m_emberShell->setProfiles(profiles);
@@ -2064,4 +2094,59 @@ void MainWindow::emberPlayWithPrism()
                                      QMessageBox::Information)
             ->show();
     }
+}
+
+void MainWindow::emberGetMods()
+{
+    if (!m_selectedInstance)
+        return;
+    auto* inst = m_selectedInstance;
+    if (!inst->getPackProfile()->getModLoaders().has_value()) {
+        CustomMessageBox::selectable(this, tr("No mod loader"),
+                                     tr("\"%1\" has no mod loader, so it can't use mods. Press Edit, open Version and add Fabric "
+                                        "(or another loader), then try again.")
+                                         .arg(inst->name()),
+                                     QMessageBox::Information)
+            ->show();
+        return;
+    }
+    auto* model = inst->loaderModList();
+    // Shows Modrinth, and CurseForge when an API key is set, for this profile's version and loader.
+    auto* dialog = ResourceDownload::ResourceDownloadDialog::createMod(this, model, inst);
+    if (dialog->exec() == QDialog::Accepted) {
+        ConcurrentTask tasks(tr("Download Mods"), APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
+        for (auto& task : dialog->getTasks())
+            tasks.addTask(task);
+        ProgressDialog progress(this);
+        progress.showSkipButton();
+        progress.execWithTask(&tasks);
+        const QStringList warnings = tasks.warnings();
+        if (!warnings.isEmpty())
+            CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
+        model->update();
+    }
+    dialog->deleteLater();
+}
+
+void MainWindow::emberApplyLook()
+{
+    const QString theme = APPLICATION->settings()->get("ApplicationTheme").toString();
+    const bool glass = theme == "ember-glass";
+    if (m_emberShell)
+        m_emberShell->setGlass(glass);
+#ifdef Q_OS_WIN
+    // Windows 11 (22H2 and later): give the title bar Windows' own Mica material in the glass look.
+    // Older Windows ignores these calls. Loaded at run time so nothing new has to be linked.
+    using SetAttr = long(__stdcall*)(void*, unsigned long, const void*, unsigned long);
+    static SetAttr setAttr = reinterpret_cast<SetAttr>(QLibrary::resolve("dwmapi", "DwmSetWindowAttribute"));
+    if (setAttr) {
+        void* hwnd = reinterpret_cast<void*>(winId());
+        const int dark = theme.startsWith("ember") || theme.contains("dark", Qt::CaseInsensitive) ? 1 : 0;
+        setAttr(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof(dark));
+        const int backdrop = glass ? 2 /* DWMSBT_MAINWINDOW, Mica */ : 0 /* automatic */;
+        setAttr(hwnd, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &backdrop, sizeof(backdrop));
+    }
+#endif
 }

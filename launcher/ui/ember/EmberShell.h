@@ -20,6 +20,7 @@ class QStackedWidget;
 class QVBoxLayout;
 
 class QMenu;
+class QComboBox;
 
 namespace ember {
 
@@ -49,6 +50,7 @@ class Hero : public QWidget {
    public:
     explicit Hero(QWidget* parent = nullptr);
     void setRunning(bool running);
+    void setGlass(bool glass);
 
    protected:
     void paintEvent(QPaintEvent*) override;
@@ -64,6 +66,7 @@ class Hero : public QWidget {
     int m_timer = 0;
     float m_t = 0;
     bool m_running = false;
+    bool m_glass = false;
 };
 
 class Shell : public QWidget {
@@ -76,6 +79,15 @@ class Shell : public QWidget {
     void setAccountName(const QString& name);
     void showPage(int page);
     void setPrismState(bool ready, const QString& note);
+    // The menu behind the small Mods button beside PLAY.
+    void setModsMenu(QMenu* menu);
+    // The Liquid Glass look: frosted panels over a soft coloured backdrop.
+    void setGlass(bool glass);
+
+   protected:
+    void paintEvent(QPaintEvent*) override;
+    void resizeEvent(QResizeEvent*) override;
+    bool eventFilter(QObject* obj, QEvent* event) override;
 
    signals:
     void profileChosen(const QString& id);
@@ -100,6 +112,11 @@ class Shell : public QWidget {
     QLabel* m_sub = nullptr;
     QLabel* m_bigIcon = nullptr;
     QPushButton* m_play = nullptr;
+    QComboBox* m_picker = nullptr;
+    QMenu* m_modsMenu = nullptr;
+    bool m_glass = false;
+    QPixmap m_backdrop;
+    void applyGlow(QWidget* w);
     QPushButton* m_stop = nullptr;
     QPushButton* m_editBtn = nullptr;
     QPushButton* m_folderBtn = nullptr;

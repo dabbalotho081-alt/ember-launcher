@@ -44,10 +44,11 @@ public final class EmberSettingsScreen extends Screen {
 
         toggle(left, top + (bh + gap) * 4, bw, bh, "Waypoints", () -> cfg.showWaypoints, v -> cfg.showWaypoints = v);
         toggle(right, top + (bh + gap) * 4, bw, bh, "Death points", () -> cfg.deathWaypoints, v -> cfg.deathWaypoints = v);
+        toggle(left, top + (bh + gap) * 5, bw, bh, "Build name", () -> cfg.showVersion, v -> cfg.showVersion = v);
         this.addRenderableWidget(Button.builder(Component.literal("Waypoint list..."), b -> {
             EmberConfig.save();
             this.minecraft.gui.setScreen(new WaypointScreen(this));
-        }).bounds(this.width / 2 - 100, top + (bh + gap) * 5, 200, bh).build());
+        }).bounds(right, top + (bh + gap) * 5, bw, bh).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
                 .bounds(this.width / 2 - 100, top + (bh + gap) * 6 + gap, 200, bh).build());

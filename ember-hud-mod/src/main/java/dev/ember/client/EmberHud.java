@@ -69,6 +69,26 @@ final class EmberHud {
         if (cfg.showArmor) {
             armor(g, font, cfg, player, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }
+        if (cfg.showVersion) {
+            buildName(g, font, cfg, mc.getWindow().getGuiScaledWidth());
+        }
+    }
+
+    private static final String BUILD_NAME = "Ember " + net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getModContainer("emberclient")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .orElse("");
+
+    /** "Ember 0.3" in the top right corner. */
+    private static void buildName(GuiGraphicsExtractor g, Font font, EmberConfig cfg, int screenW) {
+        int w = font.width(BUILD_NAME);
+        int x = screenW - MARGIN - w;
+        int y = MARGIN;
+        if (cfg.showBackground) {
+            g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
+        }
+        g.text(font, "Ember", x, y, cfg.accentColor, true);
+        g.text(font, BUILD_NAME.substring(5), x + font.width("Ember"), y, cfg.textColor, true);
     }
 
     /** One "Label: value" line with an optional dark panel behind it. Returns the next y. */

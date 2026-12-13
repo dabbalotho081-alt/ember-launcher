@@ -27,6 +27,8 @@ public final class EmberConfig {
     public boolean showWaypoints = true;
     /** Add a waypoint automatically where you die. */
     public boolean deathWaypoints = true;
+    /** Show the Ember build name ("Ember 0.3") in the top right corner. */
+    public boolean showVersion = true;
     /** How many times closer zoom brings things: 2, 4 or 6. */
     public int zoomFactor = 4;
     /** ARGB colour of the HUD text. */

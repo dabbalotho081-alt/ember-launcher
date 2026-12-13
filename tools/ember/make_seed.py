@@ -24,6 +24,12 @@ MODS_26_2 = [
     m("5ZwdcRci/versions/pMWERcSu/ImmediatelyFast-Fabric-1.16.5%2B26.2.jar", 100500, "5836b089072c0fd796613d42c3bd01c7e401b6ad53de80328bb9d74d585de9be0ff0cfc4d6ffa1ed41008750573b0525eff8c064162a2f724ad16817a8fdaf22"),
     m("NNAgCjsB/versions/Ninn8CgH/entityculling-fabric-1.12.3-mc26.2.jar", 1525474, "38c8648762062722f510ff7c61cba6e5c03dbaa601566d9752611eb699964a21637de6ffb910337cc173cf35cb28f8ecf6be34394e27b6722a00175b77335f44"),
     m("mOgUt4GM/versions/tYTaNv6M/modmenu-20.0.5.jar", 858928, "2b33d7977575428211a9ed9c9a26da68e862475d2e3ba6439758557cd9579c48672549a721b4978e953b5ab420cc1fc9de84642f71ef5e4bbd2d97b56fa72a5f"),
+    # More video options for Sodium (fog, animations, particles, FPS display and more).
+    m("PtjYWJkn/versions/JLwO95QA/sodium-extra-fabric-0.9.6%2Bmc26.2.jar", 502171, "598668529a084e6a0e5b36645dd963c8d02c322773c3b2d0b439223ba61a4d438d70ac8ab3d99c2a207d1fe24d11630f3fba04d63ed9dbe1697ee0447db29c98"),
+    # A tidier, searchable Video Settings screen for Sodium.
+    m("Bh37bMuy/versions/fZ8fhgCc/reeses-sodium-options-fabric-2.2.9%2Bmc26.2.jar", 268482, "2e4d780069a9e09262cc11152c25bd6778715fa313c6e800c35f9b38da923a35fc83805498bd2b3f17f58c77aa3403ad26161cc7d7a42bbe7fe5a1fec11bccff"),
+    # Skips drawing hidden leaf faces inside trees, a big FPS gain in forests.
+    m("GNxdLCoP/versions/iDsSBWPv/cullleaves-fabric-4.1.2%2B26.2.jar", 93600, "147d851e80aa593592da72e86470af548c3530e5f9ab6d6b6bbd871983c5dbd3f706535968e5471e23579802e5b8e033acb8551d97a85b4e70dcb0e3d32e07e7"),
     m("eXts2L7r/versions/NDqH16LT/placeholder-api-3.1.0-beta.1%2B26.2.jar", 254973, "07b6fc802559d54ec6577f6e2788926ef391d755206c2bfb0528280977885cae4bc0c517d8a53eb6f34092015ebe6c41210627d255aa6504662daefa8fb76397"),
     # Lowers FPS and CPU/GPU use while the game window is in the background or minimized.
     m("LQ3K71Q1/versions/Sv2umZQf/dynamic-fps-3.11.11%2Bminecraft-26.2.0-fabric.jar", 190167, "bbd98e33eec00923313e84205462b9891b183cda4badfc1299be47d90f49b870fa361470535931a411c2f5119e0f91929e145e40404ff6886ea857c74d352d37"),

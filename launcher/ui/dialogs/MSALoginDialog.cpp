@@ -51,6 +51,11 @@
 #include <QSize>
 #include <QUrl>
 #include <QtWidgets/QPushButton>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QRegularExpression>
+#include <QVBoxLayout>
 
 #include "qrencode.h"
 
@@ -244,8 +249,72 @@ void MSALoginDialog::onAuthFlowStatus(QString status)
 }
 
 // Public interface
+namespace {
+// Ember Launcher: this build has no Microsoft sign-in ID of its own. Explain how to get one
+// and let the user paste it here. Returns true once an ID is saved.
+bool askForEmberClientID(QWidget* parent)
+{
+    QDialog dlg(parent);
+    dlg.setWindowTitle(QObject::tr("Set up Microsoft sign-in"));
+    dlg.setMinimumWidth(560);
+    auto layout = new QVBoxLayout(&dlg);
+
+    auto steps = new QLabel(&dlg);
+    steps->setWordWrap(true);
+    steps->setTextFormat(Qt::RichText);
+    steps->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    steps->setText(QObject::tr(
+        "<p><b>Ember Launcher needs its own Microsoft sign-in ID before you can add your account.</b> "
+        "Launchers built from Prism Launcher may not reuse Prism's ID, so you register a free one once.</p>"
+        "<ol>"
+        "<li>In the Azure portal (Microsoft Entra), open <b>App registrations</b> and create a new one. "
+        "Choose <b>Personal Microsoft accounts only</b>.</li>"
+        "<li>Under <b>Authentication</b>, add the platform <b>Mobile and desktop applications</b> with these "
+        "addresses:<br><code>emberlauncher://oauth/microsoft</code><br><code>http://localhost</code></li>"
+        "<li>On the same page, turn on <b>Allow public client flows</b>.</li>"
+        "<li>Copy the app's <b>Application (client) ID</b>.</li>"
+        "<li>Send that ID to Mojang with their <b>Java Edition Game Service API</b> review form. "
+        "Sign-in only works after Mojang approves it.</li>"
+        "<li>Paste the ID below. You can change it later under Settings &gt; APIs.</li>"
+        "</ol>"));
+    layout->addWidget(steps);
+
+    auto field = new QLineEdit(&dlg);
+    field->setPlaceholderText(QObject::tr("Application (client) ID, like 00000000-0000-4000-8000-000000000000"));
+    layout->addWidget(field);
+
+    auto error = new QLabel(&dlg);
+    error->setStyleSheet("color: red;");
+    error->hide();
+    layout->addWidget(error);
+
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dlg);
+    buttons->button(QDialogButtonBox::Save)->setText(QObject::tr("Save and sign in"));
+    layout->addWidget(buttons);
+
+    static const QRegularExpression s_validID(
+        QRegularExpression::anchoredPattern("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"));
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, [&dlg, field, error] {
+        const QString id = field->text().trimmed().toLower();
+        if (!s_validID.match(id).hasMatch()) {
+            error->setText(QObject::tr("That doesn't look like a client ID. Copy the Application (client) ID from Azure."));
+            error->show();
+            return;
+        }
+        APPLICATION->settings()->set("MSAClientIDOverride", id);
+        dlg.accept();
+    });
+
+    return dlg.exec() == QDialog::Accepted;
+}
+}  // namespace
+
 MinecraftAccountPtr MSALoginDialog::newAccount(QWidget* parent)
 {
+    if (APPLICATION->getMSAClientID().isEmpty() && !askForEmberClientID(parent)) {
+        return nullptr;
+    }
     MSALoginDialog dlg(parent);
     if (dlg.exec() == QDialog::Accepted) {
         return dlg.m_account;

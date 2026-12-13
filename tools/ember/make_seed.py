@@ -25,6 +25,12 @@ MODS_26_2 = [
     m("NNAgCjsB/versions/Ninn8CgH/entityculling-fabric-1.12.3-mc26.2.jar", 1525474, "38c8648762062722f510ff7c61cba6e5c03dbaa601566d9752611eb699964a21637de6ffb910337cc173cf35cb28f8ecf6be34394e27b6722a00175b77335f44"),
     m("mOgUt4GM/versions/tYTaNv6M/modmenu-20.0.5.jar", 858928, "2b33d7977575428211a9ed9c9a26da68e862475d2e3ba6439758557cd9579c48672549a721b4978e953b5ab420cc1fc9de84642f71ef5e4bbd2d97b56fa72a5f"),
     m("eXts2L7r/versions/NDqH16LT/placeholder-api-3.1.0-beta.1%2B26.2.jar", 254973, "07b6fc802559d54ec6577f6e2788926ef391d755206c2bfb0528280977885cae4bc0c517d8a53eb6f34092015ebe6c41210627d255aa6504662daefa8fb76397"),
+    # Lowers FPS and CPU/GPU use while the game window is in the background or minimized.
+    m("LQ3K71Q1/versions/Sv2umZQf/dynamic-fps-3.11.11%2Bminecraft-26.2.0-fabric.jar", 190167, "bbd98e33eec00923313e84205462b9891b183cda4badfc1299be47d90f49b870fa361470535931a411c2f5119e0f91929e145e40404ff6886ea857c74d352d37"),
+    # Faster, lighter networking code (helps on servers).
+    m("fQEb0iXm/versions/5WeL0Nkz/krypton-0.3.1.jar", 268842, "b8d9af34cd0050493afb8a6232cb8f785daa9d8887b7045f6e6a53c6bb9b5ffc4318fd9b0347a940eacfeba4773f10cb80ae0be1e79ce4c1888f96eda21e564e"),
+    # Small client-side render and tick optimizations.
+    m("g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar", 75769, "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"),
 ]
 
 MODS_26_4 = [

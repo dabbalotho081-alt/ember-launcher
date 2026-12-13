@@ -63,6 +63,9 @@ final class EmberHud {
         if (cfg.showKeystrokes) {
             keystrokes(g, font, cfg, mc, MARGIN, y + 2);
         }
+        if (cfg.showWaypoints) {
+            waypoints(g, font, cfg, mc, player);
+        }
         if (cfg.showArmor) {
             armor(g, font, cfg, player, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }
@@ -79,6 +82,43 @@ final class EmberHud {
         g.text(font, head, MARGIN, y, cfg.accentColor, true);
         g.text(font, value, MARGIN + font.width(head), y, cfg.textColor, true);
         return y + h + 3;
+    }
+
+    private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
+    private static final int MAX_WAYPOINT_LINES = 5;
+
+    /** Top-centre list of visible waypoints in this dimension: arrow to turn toward, name, distance. */
+    private static void waypoints(GuiGraphicsExtractor g, Font font, EmberConfig cfg, Minecraft mc, LocalPlayer player) {
+        String dim = Waypoints.dimension(mc);
+        int screenW = mc.getWindow().getGuiScaledWidth();
+        int y = MARGIN;
+        int shown = 0;
+        java.util.List<Waypoints.Waypoint> wps = new java.util.ArrayList<>(Waypoints.current());
+        java.util.Collections.reverse(wps); // newest first, so the latest death point is on top
+        for (Waypoints.Waypoint wp : wps) {
+            if (!wp.visible || !dim.equals(wp.dimension)) {
+                continue;
+            }
+            if (shown++ >= MAX_WAYPOINT_LINES) {
+                break;
+            }
+            double dx = wp.x + 0.5 - player.getX();
+            double dz = wp.z + 0.5 - player.getZ();
+            int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+            double target = Math.toDegrees(Math.atan2(-dx, dz));
+            double rel = ((target - player.getYRot()) % 360 + 540) % 360 - 180;
+            String arrow = ARROWS[(int) Math.floorMod(Math.round(rel / 45.0), 8)];
+            String text = arrow + " " + wp.name + "  " + dist + "m";
+            int w = font.width(text);
+            int x = screenW / 2 - w / 2;
+            if (cfg.showBackground) {
+                g.fill(x - PAD, y - 2, x + w + PAD, y + font.lineHeight, PANEL);
+            }
+            int color = wp.death ? 0xFFF25C54 : cfg.accentColor;
+            g.text(font, arrow, x, y, color, true);
+            g.text(font, text.substring(arrow.length()), x + font.width(arrow), y, cfg.textColor, true);
+            y += font.lineHeight + 3;
+        }
     }
 
     private static void keystrokes(GuiGraphicsExtractor g, Font font, EmberConfig cfg, Minecraft mc, int x, int y) {

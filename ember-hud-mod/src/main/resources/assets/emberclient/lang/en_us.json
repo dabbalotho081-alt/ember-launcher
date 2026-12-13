@@ -1,5 +1,7 @@
 {
   "key.category.emberclient.main": "Ember Client",
   "key.emberclient.settings": "Open Ember settings",
-  "key.emberclient.zoom": "Zoom (hold)"
+  "key.emberclient.zoom": "Zoom (hold)",
+  "key.emberclient.waypoint": "Add waypoint here",
+  "key.emberclient.waypoints": "Waypoint list"
 }

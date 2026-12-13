@@ -42,8 +42,15 @@ public final class EmberSettingsScreen extends Screen {
             b.setMessage(zoomLabel(cfg));
         }).bounds(right, top + (bh + gap) * 3, bw, bh).build());
 
+        toggle(left, top + (bh + gap) * 4, bw, bh, "Waypoints", () -> cfg.showWaypoints, v -> cfg.showWaypoints = v);
+        toggle(right, top + (bh + gap) * 4, bw, bh, "Death points", () -> cfg.deathWaypoints, v -> cfg.deathWaypoints = v);
+        this.addRenderableWidget(Button.builder(Component.literal("Waypoint list..."), b -> {
+            EmberConfig.save();
+            this.minecraft.gui.setScreen(new WaypointScreen(this));
+        }).bounds(this.width / 2 - 100, top + (bh + gap) * 5, 200, bh).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                .bounds(this.width / 2 - 100, top + (bh + gap) * 5, 200, bh).build());
+                .bounds(this.width / 2 - 100, top + (bh + gap) * 6 + gap, 200, bh).build());
     }
 
     private void toggle(int x, int y, int w, int h, String name, Supplier<Boolean> get, Consumer<Boolean> set) {

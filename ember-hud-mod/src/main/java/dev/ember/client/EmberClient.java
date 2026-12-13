@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Ember Client entry point. Registers the HUD layer and two keys:
- * Right Shift opens the settings screen, C (held) zooms.
+ * Right Shift opens the settings screen, C (held) zooms, B adds a waypoint, N opens the waypoint list.
  * Nothing here talks to the network.
  */
 public final class EmberClient implements ClientModInitializer {
@@ -21,6 +21,8 @@ public final class EmberClient implements ClientModInitializer {
 
     private static KeyMapping settingsKey;
     private static KeyMapping zoomKey;
+    private static KeyMapping waypointKey;
+    private static KeyMapping waypointListKey;
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -35,6 +37,10 @@ public final class EmberClient implements ClientModInitializer {
                 "key.emberclient.settings", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
         zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.emberclient.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+        waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.waypoint", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
+        waypointListKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.waypoints", InputConstants.Type.KEYSYM, InputConstants.KEY_N, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (settingsKey.consumeClick()) {
@@ -42,6 +48,17 @@ public final class EmberClient implements ClientModInitializer {
                     client.gui.setScreen(new EmberSettingsScreen(null));
                 }
             }
+            while (waypointKey.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    Waypoints.addManual(client);
+                }
+            }
+            while (waypointListKey.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    client.gui.setScreen(new WaypointScreen(null));
+                }
+            }
+            Waypoints.tick(client);
         });
 
         HudElementRegistry.addLast(id("hud"), EmberHud::render);

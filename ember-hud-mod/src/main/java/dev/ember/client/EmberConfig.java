@@ -23,6 +23,10 @@ public final class EmberConfig {
     public boolean showCoords = true;
     public boolean showBackground = true;
     public boolean zoomEnabled = true;
+    /** Show visible waypoints on the HUD with distance and direction. */
+    public boolean showWaypoints = true;
+    /** Add a waypoint automatically where you die. */
+    public boolean deathWaypoints = true;
     /** How many times closer zoom brings things: 2, 4 or 6. */
     public int zoomFactor = 4;
     /** ARGB colour of the HUD text. */

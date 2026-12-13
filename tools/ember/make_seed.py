@@ -157,6 +157,9 @@ write(os.path.join(OUT, "emberlauncher.cfg"), "\n".join([
     "AutomaticJavaSwitch=true",
     "UserAskedAboutAutomaticJavaDownload=true",
     "SelectedInstance=Ember-26.2-Max",
+    "ApplicationTheme=ember",
+    "IconTheme=flat_white",
+    "EmberLookVersion=1",
     "",
 ]))
 print("seed ready in", OUT)

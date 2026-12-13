@@ -67,6 +67,8 @@ class MainWindow : public QMainWindow {
     Q_OBJECT
 
    public:
+    /// Hides the news bar when this build has no news feed (Ember has none).
+    void hideUnusedBars();
     explicit MainWindow(QWidget* parent = 0);
     ~MainWindow();
 

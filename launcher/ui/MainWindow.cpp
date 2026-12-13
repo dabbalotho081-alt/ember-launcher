@@ -805,6 +805,14 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
     return QMainWindow::eventFilter(obj, ev);
 }
 
+void MainWindow::hideUnusedBars()
+{
+    if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+        ui->newsToolBar->setVisible(false);
+        ui->newsToolBar->toggleViewAction()->setVisible(false);
+    }
+}
+
 void MainWindow::updateNewsLabel()
 {
     if (m_newsChecker->isLoadingNews()) {

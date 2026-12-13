@@ -653,6 +653,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Theming
         m_settings->registerSetting("IconTheme", QString());
         m_settings->registerSetting("ApplicationTheme", QString());
+        // Bumped when Ember changes its default look, so existing installs switch once.
+        m_settings->registerSetting("EmberLookVersion", 0);
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1239,6 +1241,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
 bool Application::createSetupWizard()
 {
+    // Ember's clean dark theme is the default look; apply it once to existing installs too.
+    if (settings()->get("EmberLookVersion").toInt() < 1) {
+        settings()->set("ApplicationTheme", "ember");
+        settings()->set("IconTheme", "flat_white");
+        settings()->set("EmberLookVersion", 1);
+        m_themeManager->applyCurrentlySelectedTheme(true);
+    }
+
     bool javaRequired = [this]() {
         if (BuildConfig.JAVA_DOWNLOADER_ENABLED && settings()->get("AutomaticJavaDownload").toBool()) {
             return false;
@@ -1274,7 +1284,7 @@ bool Application::createSetupWizard()
             if (QApplication::style()->name() == "breeze") {
                 defaultIconTheme = darkMode ? "breeze_dark" : "breeze_light";
             } else {
-                defaultIconTheme = darkMode ? "flat_white" : "flat";
+                defaultIconTheme = "flat_white";
             }
 
             settings()->set("IconTheme", defaultIconTheme);
@@ -1283,7 +1293,7 @@ bool Application::createSetupWizard()
 #if defined(Q_OS_LINUX)
             const QString style = "system";
 #else
-            const QString style = darkMode ? QStringLiteral("dark") : QStringLiteral("bright");
+            const QString style = QStringLiteral("ember");
 
 #endif
 
@@ -1701,6 +1711,7 @@ MainWindow* Application::showMainWindow(bool minimized)
     } else {
         m_mainWindow = new MainWindow();
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
+        m_mainWindow->hideUnusedBars();
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
 
         if (minimized) {

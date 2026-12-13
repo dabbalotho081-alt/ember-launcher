@@ -1584,11 +1584,7 @@ void MainWindow::on_actionDownloadTextures_triggered()
     if (!m_selectedInstance) {
         return;
     }
-    auto mcInstance = std::dynamic_pointer_cast<MinecraftInstance>(m_selectedInstance);
-    if (!mcInstance) {
-        return;
-    }
-    const QString dir = mcInstance->resourcePacksDir();
+    const QString dir = m_selectedInstance->resourcePacksDir();
     if (!FS::ensureFolderPathExists(dir)) {
         CustomMessageBox::selectable(this, tr("Download textures"), tr("Couldn't create the folder %1.").arg(dir),
                                      QMessageBox::Critical)

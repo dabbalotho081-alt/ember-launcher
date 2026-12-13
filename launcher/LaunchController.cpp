@@ -93,7 +93,22 @@ void LaunchController::decideAccount()
         m_accountToUse = accounts->at(instanceAccountIndex);
     }
 
-    if (!accounts->anyAccountIsValid()) {
+    if (!accounts->anyAccountIsValid() && accounts->offlineUnlocked() && accounts->count() == 0) {
+        // Ember: Prism has a Microsoft account that owns Minecraft, so an offline account is allowed.
+        auto reply = CustomMessageBox::selectable(m_parentWidget, tr("Add an offline account"),
+                                                  tr("Prism Launcher on this PC has a Microsoft account that owns Minecraft, so you can "
+                                                     "play with an offline account.\n\n%1\n\nWould you like to add one now?")
+                                                      .arg(tr("Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, and your own skin won't show.")),
+                                                  QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
+                         ->exec();
+        if (reply == QMessageBox::Yes) {
+            APPLICATION->ShowGlobalSettings(m_parentWidget, "accounts");
+            m_accountToUse = accounts->defaultAccount();  // the offline account they just added, if any
+        }
+        return;
+    }
+
+    if (!accounts->offlineUnlocked()) {
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
                                                   tr("In order to play Minecraft, you must have at least one Microsoft "
@@ -111,7 +126,7 @@ void LaunchController::decideAccount()
         }
     }
 
-    if (!m_accountToUse && accounts->anyAccountIsValid()) {
+    if (!m_accountToUse && accounts->offlineUnlocked() && accounts->count() > 0) {
         // If no default account is set, ask the user which one to use.
         ProfileSelectDialog selectDialog(tr("Which account would you like to use?"), ProfileSelectDialog::GlobalDefaultCheckbox,
                                          m_parentWidget);
@@ -152,6 +167,12 @@ LaunchDecision LaunchController::decideLaunchMode()
     }
 
     if (!accountToCheck) {
+        // Ember: an offline account plays the full game, offline, while Prism Launcher on this PC has a
+        // Microsoft account that owns Minecraft. This is checked again at every launch.
+        if (m_accountToUse->accountType() == AccountType::Offline && APPLICATION->accounts()->offlineUnlocked()) {
+            m_actualLaunchMode = LaunchMode::Offline;
+            return LaunchDecision::Continue;
+        }
         m_actualLaunchMode = LaunchMode::Demo;
         return LaunchDecision::Continue;
     }

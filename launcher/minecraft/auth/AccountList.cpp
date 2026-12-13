@@ -34,6 +34,7 @@
  */
 
 #include "AccountList.h"
+#include "ui/ember/PrismBridge.h"
 #include "AccountData.h"
 #include "tasks/Task.h"
 
@@ -577,6 +578,11 @@ bool AccountList::anyAccountIsValid()
         }
     }
     return false;
+}
+
+bool AccountList::offlineUnlocked()
+{
+    return anyAccountIsValid() || ember::prism::unlocksOffline();
 }
 
 void AccountList::fillQueue()

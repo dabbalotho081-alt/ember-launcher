@@ -16,11 +16,16 @@ struct Info {
     QString dataDir;       // Prism's data folder, if found
     QString instancesDir;  // where Prism keeps its instances
     bool hasAccount = false;
+    QString accountName;   // the Minecraft name of that account, shown in Prism's account list
     bool ready() const { return !exe.isEmpty() && !instancesDir.isEmpty() && hasAccount; }
     QString status() const;  // one line for the home page
 };
 
 Info detect();
+
+// True when Prism has a Microsoft account that owns Minecraft, by the same rule Prism uses to
+// allow offline accounts. Only the account's type, name and ownership are looked at.
+bool unlocksOffline(QString* accountName = nullptr);
 
 // Copies the profile into Prism if Prism has no instance of that name yet, then starts it
 // through Prism. Returns an empty string on success, or what went wrong.

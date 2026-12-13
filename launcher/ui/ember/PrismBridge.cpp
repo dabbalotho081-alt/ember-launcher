@@ -77,7 +77,9 @@ static QStringList exeCandidates(const QString& dataDir)
 
 // Only asks whether a Microsoft account with a game profile is listed. Nothing else in the
 // file is looked at or kept.
-static bool hasMicrosoftAccount(const QString& dataDir)
+// Looks only at each account's type, Minecraft name and whether it owns the game, the same
+// things Prism checks before it allows an offline account. Nothing else is kept.
+static bool hasMicrosoftAccount(const QString& dataDir, QString* name)
 {
     QFile f(dataDir + "/accounts.json");
     if (!f.open(QIODevice::ReadOnly))
@@ -89,8 +91,16 @@ static bool hasMicrosoftAccount(const QString& dataDir)
         const QJsonObject a = v.toObject();
         if (a.value("type").toString() != "MSA")
             continue;
-        if (!a.value("profile").toObject().value("name").toString().isEmpty())
-            return true;
+        const QString profileName = a.value("profile").toObject().value("name").toString();
+        if (profileName.isEmpty())
+            continue;
+        // Prism treats an account saved before it stored ownership as owning the game.
+        const QJsonValue owns = a.value("entitlement").toObject().value("ownsMinecraft");
+        if (owns.isBool() && !owns.toBool())
+            continue;
+        if (name)
+            *name = profileName;
+        return true;
     }
     return false;
 }
@@ -130,7 +140,7 @@ Info detect()
         }
     }
     if (!info.dataDir.isEmpty()) {
-        info.hasAccount = hasMicrosoftAccount(info.dataDir);
+        info.hasAccount = hasMicrosoftAccount(info.dataDir, &info.accountName);
         info.instancesDir = instancesDirOf(info.dataDir);
     }
     return info;
@@ -180,6 +190,14 @@ QString play(const Info& info, const QString& instanceRoot, const QString& insta
     if (!QProcess::startDetached(info.exe, { "--launch", instanceId }))
         return tr("Couldn't start Prism Launcher.");
     return QString();
+}
+
+bool unlocksOffline(QString* accountName)
+{
+    const Info info = detect();
+    if (accountName)
+        *accountName = info.accountName;
+    return info.hasAccount;
 }
 
 }  // namespace ember::prism

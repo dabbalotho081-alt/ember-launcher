@@ -35,6 +35,7 @@
  */
 
 #include "AccountListPage.h"
+#include "ui/ember/PrismBridge.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui_AccountListPage.h"
 
@@ -140,15 +141,22 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    if (!m_accounts->anyAccountIsValid()) {
+    QString prismName;
+    const bool viaPrism = !m_accounts->anyAccountIsValid() && ember::prism::unlocksOffline(&prismName);
+    if (!m_accounts->anyAccountIsValid() && !viaPrism) {
         QMessageBox::warning(this, tr("Error"),
                              tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
                                 "<br><br>"
-                                "If you have lost your account you can contact Microsoft for support."));
+                                "If you have Prism Launcher, signing in there with the Microsoft account that owns Minecraft "
+                                "also unlocks offline accounts in Ember."));
         return;
     }
 
-    ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
+    ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account.") + "\n\n" +
+                                       tr("Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, and your own skin won't show."),
+                                   this);
+    if (viaPrism && !prismName.isEmpty())
+        dialog.setUsername(prismName);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }

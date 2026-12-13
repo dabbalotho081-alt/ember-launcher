@@ -103,6 +103,9 @@ class AccountList : public QAbstractListModel {
     MinecraftAccountPtr defaultAccount() const;
     void setDefaultAccount(MinecraftAccountPtr profileId);
     bool anyAccountIsValid();
+    // Ember: offline accounts are allowed when this list, or Prism Launcher on this PC, has a
+    // Microsoft account that owns Minecraft.
+    bool offlineUnlocked();
 
     bool isActive() const;
 

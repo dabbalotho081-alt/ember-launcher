@@ -1,0 +1,138 @@
+name: Ember Launcher (Windows)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ember-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  profiles:
+    name: HUD mod and bundled profiles
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Build the Ember HUD mod
+        working-directory: ember-hud-mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+          ls -l build/libs
+
+      - name: Build the profiles (mods checked by sha512)
+        run: |
+          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-1.0.0.jar
+          find ember-seed -type f | sort
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ember-seed
+          path: ember-seed
+          include-hidden-files: true
+
+  windows:
+    name: Build Windows launcher
+    needs: profiles
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    env:
+      ARTIFACT_NAME: Windows-MSVC-Qt6
+      BUILD_PLATFORM: ember
+      BUILD_TYPE: Release
+      CMAKE_PRESET: ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-dependencies
+        with:
+          build-type: Release
+          artifact-name: Windows-MSVC
+          vcvars-arch: amd64
+          qt-version: 6.11.2
+
+      - name: Configure
+        env:
+          MSA_CLIENT_ID: ${{ secrets.MSA_CLIENT_ID }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: |
+          cmake --preset "$CMAKE_PRESET" \
+            -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
+            -D Launcher_WARNING_AS_ERROR=OFF \
+            -D Launcher_MSA_CLIENT_ID="$MSA_CLIENT_ID" \
+            -D Launcher_CURSEFORGE_API_KEY="$CURSEFORGE_API_KEY"
+
+      - name: Build
+        run: cmake --build --preset "$CMAKE_PRESET" --config Release
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ember-seed
+          path: ember-seed
+
+      - name: Install
+        shell: pwsh
+        run: |
+          cmake --install build --config Release
+          Copy-Item -Recurse install install-portable
+          cmake --install build --config Release --prefix install-portable --component portable
+          Copy-Item -Recurse -Force ember-seed\* install-portable\
+          Get-ChildItem install-portable | Format-Table Name
+
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          cd install
+          makensis -NOCD "${{ github.workspace }}\build\program_info\win_install.nsi"
+          cd ..
+          Get-Item EmberLauncher-Setup.exe
+
+      - name: Zip the portable version
+        shell: pwsh
+        run: Compress-Archive -Path install-portable\* -DestinationPath EmberLauncher-Windows-Portable.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ember-launcher-windows
+          path: |
+            EmberLauncher-Setup.exe
+            EmberLauncher-Windows-Portable.zip
+
+  release:
+    name: Publish release
+    needs: windows
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ember-launcher-windows
+      - name: Publish 'latest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest EmberLauncher-Setup.exe EmberLauncher-Windows-Portable.zip \
+            --title "Ember Launcher (latest build)" \
+            --notes "Windows installer and portable zip, built from main. Includes the Ember profiles: Minecraft 26.2 (Max, default), 26.4, 1.21.11 and 1.8.9 PvP."

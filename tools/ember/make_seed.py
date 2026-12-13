@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Build the Ember Launcher's ready-made data folder ("seed").
+
+The seed holds the launcher config and the bundled profiles (instances).
+Every mod is downloaded from Modrinth's CDN and checked against its sha512
+before it is kept, so a changed or corrupted file stops the build.
+
+Usage: make_seed.py <output dir> <path to ember-client jar>
+"""
+import hashlib, json, os, sys, urllib.request
+
+OUT = sys.argv[1]
+HUD_JAR = sys.argv[2]
+CDN = "https://cdn.modrinth.com/data/"
+
+def m(path, size, sha512):
+    return (CDN + path, size, sha512)
+
+MODS_26_2 = [
+    m("P7dR8mSH/versions/cSTVVyPF/fabric-api-0.161.1%2B26.2.jar", 2574576, "621b358bee5b9ffd09d70f8a540d78a2383bd3accff0345b1adb9596ea6364fd55aa420ee7624375b2904423e0bcca71c7e5f5776c29fcc1bf8a7a0495b55444"),
+    m("AANobbMI/versions/ptevCkYt/sodium-fabric-0.9.4%2Bmc26.2.jar", 1919209, "2785909f8c834ea867084af1b5b172be770e59e015dacacff9cf3ba36b152fc80646353f5a93cadd03ab23833d3093c8be520267545dac8b6abc0addc57da40a"),
+    m("gvQqBUqZ/versions/f7vZ0VWU/lithium-fabric-0.25.3%2Bmc26.2.jar", 912850, "148b638f3c6229fbaf487120a2344a0af5e411a5aa6533d5db9d75da0a8c0d8304f63eb4cca13f4d03b2c9b4c23d559dd74c1d832422ef8a3087bd005e62a8bd"),
+    m("uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", 72677, "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"),
+    m("5ZwdcRci/versions/pMWERcSu/ImmediatelyFast-Fabric-1.16.5%2B26.2.jar", 100500, "5836b089072c0fd796613d42c3bd01c7e401b6ad53de80328bb9d74d585de9be0ff0cfc4d6ffa1ed41008750573b0525eff8c064162a2f724ad16817a8fdaf22"),
+    m("NNAgCjsB/versions/Ninn8CgH/entityculling-fabric-1.12.3-mc26.2.jar", 1525474, "38c8648762062722f510ff7c61cba6e5c03dbaa601566d9752611eb699964a21637de6ffb910337cc173cf35cb28f8ecf6be34394e27b6722a00175b77335f44"),
+    m("mOgUt4GM/versions/tYTaNv6M/modmenu-20.0.5.jar", 858928, "2b33d7977575428211a9ed9c9a26da68e862475d2e3ba6439758557cd9579c48672549a721b4978e953b5ab420cc1fc9de84642f71ef5e4bbd2d97b56fa72a5f"),
+    m("eXts2L7r/versions/NDqH16LT/placeholder-api-3.1.0-beta.1%2B26.2.jar", 254973, "07b6fc802559d54ec6577f6e2788926ef391d755206c2bfb0528280977885cae4bc0c517d8a53eb6f34092015ebe6c41210627d255aa6504662daefa8fb76397"),
+]
+
+MODS_26_4 = [
+    m("P7dR8mSH/versions/QTMtwM7B/fabric-api-0.169.3%2B26.4.jar", 1838436, "4c9ff353ab454881448714bbbeceff68578822fb18455b6f2cd980ab43b3398b00a4bae06957c7f9bdc9ae3b800f27968530100f810eb194cb45cb32245b2f55"),
+    m("AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar", 2228088, "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"),
+    m("gvQqBUqZ/versions/TeGISspc/lithium-fabric-0.27.0%2Bmc26.4.jar", 922379, "1d0913abd81d71841010208f813e9c641a3072ee85a28f2fedc10138ac83d4a395270b624f7157431d31f73bfe2207c367ac82aa436963a62c0e69ed40ede0d6"),
+    m("uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", 72677, "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"),
+    m("5ZwdcRci/versions/VMPIPJjH/ImmediatelyFast-Fabric-1.18.0%2B26.4.jar", 105392, "b17df2327e6053c9568cbee7bcd0f283b93f9520ebc70b5cfcd1499261ef8253d6216d932b1a288b561b2809c35804688df7f6948dae16f55a733d0b8be9895f"),
+    m("NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar", 1525850, "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f"),
+]
+
+MODS_1_21_11 = [
+    m("P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar", 2426111, "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487"),
+    m("AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar", 1915377, "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5"),
+    m("gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar", 900462, "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"),
+    m("uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar", 80138, "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"),
+    m("5ZwdcRci/versions/4EwhsTu7/ImmediatelyFast-Fabric-1.14.3%2B1.21.11.jar", 302709, "2564cb28259352c3aa5759aceca62667de08a7860a40910dad40a043af851a074b2d75cef50b9fa6f1971febb3a5ecebe4067cbd4b60e63ef711b85f4bc21407"),
+    m("NNAgCjsB/versions/TEVSrwME/entityculling-fabric-1.12.3-mc1.21.11.jar", 1546562, "9a69ae25c533997be328954819393c58ec33682f9d3d0eae5fe006753542e1708e8146298a800170a27c128444d434479e5d97963be66fee30131ed47e04dbdf"),
+    m("mOgUt4GM/versions/cLkYaVuL/modmenu-17.0.1.jar", 960882, "cb68cc39c8da66d05a1d2054a0e7b62144881e0cdb5fd681bc4f337b1313fafac394246f4e0aa0c4b6343db9e9750250a00c1bb72689b762da685ce1ccfee51f"),
+    m("eXts2L7r/versions/qxjzQ9xY/placeholder-api-2.8.2%2B1.21.10.jar", 268662, "507ab10b7938dcd14d33121b8462649bdbe575cef248e917dfdf7566078ab5d0195ca1add95eae4863de3f652eb56db0a8669a67d5b5344e094d086f9dab5a08"),
+]
+
+MODS_1_8_9 = [
+    m("NNAgCjsB/versions/1.5.0-forge-1.8.9/entityculling-forge-mc1.8.9-1.5.0.jar", 3659166, "af587b299cdf0ac1cc2892fd2e52c715d36c9ecffddd1f7ce71426fc988eccc54eda70b6f66b114813ff521fcdd1e3e871f559139d23c3a1b87c11d5f795a931"),
+    m("YknNc5nN/versions/iNjGeSxM/PolyPatcher-1.8.9-forge-1.10.4.jar", 27193108, "dc4979fce67d4e1c18143bb369ef0f597438a925baa47cea30aebb027b813a2520fe16e58f6eb4a55e80a8d22bfab86f100009e9a2b35fdd9d219564e300d0b4"),
+]
+
+# Video settings. Unknown keys are ignored by the game, so the modern set is shared.
+# Max quality where it costs little FPS on an RX 7600 XT: fancy graphics, all
+# particles, 4x mipmaps, smooth lighting, 24 chunks. Fabulous graphics is left
+# off (it costs a lot of FPS and clashes with Sodium); simulation stays at 12.
+OPTIONS_MODERN = """renderDistance:24
+simulationDistance:12
+maxFps:260
+enableVsync:false
+graphicsMode:1
+renderClouds:"true"
+particles:0
+mipmapLevels:4
+biomeBlendRadius:2
+entityDistanceScaling:1.5
+ao:true
+entityShadows:true
+"""
+
+OPTIONS_1_8_9 = """renderDistance:16
+maxFps:260
+fancyGraphics:true
+enableVsync:false
+particles:0
+mipmapLevels:4
+ao:2
+useVbo:true
+"""
+
+PROFILES = [
+    # folder, display name, components, mods, extra jars, options, max MB, min MB, JVM args
+    ("Ember-26.2-Max", "Ember 26.2 (Max)",
+     [("net.minecraft", "26.2"), ("net.fabricmc.fabric-loader", "0.19.3")],
+     MODS_26_2, [HUD_JAR], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC"),
+    ("Ember-26.4", "Ember 26.4",
+     [("net.minecraft", "26.4"), ("net.fabricmc.fabric-loader", "0.19.3")],
+     MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC"),
+    ("Ember-1.21.11", "Ember 1.21.11",
+     [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", "0.19.3")],
+     MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational"),
+    ("Ember-1.8.9-PvP", "Ember 1.8.9 PvP",
+     [("net.minecraft", "1.8.9"), ("net.minecraftforge", "11.15.1.2318")],
+     MODS_1_8_9, [], OPTIONS_1_8_9, 3072, 1024, "-XX:+UseG1GC"),
+]
+
+def fetch(url, size, sha512):
+    req = urllib.request.Request(url, headers={"User-Agent": "ember-launcher-ci"})
+    data = urllib.request.urlopen(req, timeout=120).read()
+    got = hashlib.sha512(data).hexdigest()
+    if len(data) != size or got != sha512:
+        sys.exit(f"Hash or size mismatch for {url}: {len(data)} bytes, sha512 {got}")
+    return data
+
+def write(path, text_or_bytes):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    mode = "wb" if isinstance(text_or_bytes, bytes) else "w"
+    with open(path, mode, **({} if mode == "wb" else {"newline": "\n", "encoding": "utf-8"})) as f:
+        f.write(text_or_bytes)
+
+cache = {}
+for folder, name, comps, mods, extras, options, maxmem, minmem, jvm in PROFILES:
+    inst = os.path.join(OUT, "instances", folder)
+    write(os.path.join(inst, "instance.cfg"), "\n".join([
+        "InstanceType=OneSix",
+        f"name={name}",
+        "iconKey=default",
+        "OverrideMemory=true",
+        f"MaxMemAlloc={maxmem}",
+        f"MinMemAlloc={minmem}",
+        "OverrideJavaArgs=true",
+        f"JvmArgs={jvm}",
+        "",
+    ]))
+    write(os.path.join(inst, "mmc-pack.json"), json.dumps({
+        "components": [{"uid": u, "version": v, **({"important": True} if u == "net.minecraft" else {})}
+                       for u, v in comps],
+        "formatVersion": 1,
+    }, indent=4) + "\n")
+    write(os.path.join(inst, "minecraft", "options.txt"), options)
+    for url, size, sha512 in mods:
+        if url not in cache:
+            cache[url] = fetch(url, size, sha512)
+            print("ok", url)
+        fn = urllib.request.url2pathname(url.rsplit("/", 1)[1])
+        write(os.path.join(inst, "minecraft", "mods", fn), cache[url])
+    for jar in extras:
+        with open(jar, "rb") as f:
+            write(os.path.join(inst, "minecraft", "mods", os.path.basename(jar)), f.read())
+
+write(os.path.join(OUT, "emberlauncher.cfg"), "\n".join([
+    "AutomaticJavaDownload=true",
+    "AutomaticJavaSwitch=true",
+    "UserAskedAboutAutomaticJavaDownload=true",
+    "SelectedInstance=Ember-26.2-Max",
+    "",
+]))
+print("seed ready in", OUT)

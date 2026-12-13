@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "emberclient",
+  "version": "${version}",
+  "name": "Ember Client",
+  "description": "A clean, lightweight HUD: FPS, CPS, keystrokes, armor durability, coordinates and zoom. No telemetry, no network calls.",
+  "authors": ["Carter Abraham"],
+  "license": "MIT",
+  "icon": "assets/emberclient/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.ember.client.EmberClient"]
+  },
+  "mixins": ["emberclient.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,55 @@
+package dev.ember.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Ember Client entry point. Registers the HUD layer and two keys:
+ * Right Shift opens the settings screen, C (held) zooms.
+ * Nothing here talks to the network.
+ */
+public final class EmberClient implements ClientModInitializer {
+    public static final String MOD_ID = "emberclient";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Ember Client");
+
+    private static KeyMapping settingsKey;
+    private static KeyMapping zoomKey;
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    @Override
+    public void onInitializeClient() {
+        EmberConfig.load();
+
+        KeyMapping.Category category = KeyMapping.Category.register(id("main"));
+        settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.settings", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
+        zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (settingsKey.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    client.gui.setScreen(new EmberSettingsScreen(null));
+                }
+            }
+        });
+
+        HudElementRegistry.addLast(id("hud"), EmberHud::render);
+        LOGGER.info("Ember Client loaded");
+    }
+
+    /** True while the zoom key is held and zoom is enabled in settings. */
+    public static boolean isZooming() {
+        return zoomKey != null && EmberConfig.get().zoomEnabled && zoomKey.isDown();
+    }
+}

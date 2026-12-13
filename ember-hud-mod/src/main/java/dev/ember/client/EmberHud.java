@@ -1,0 +1,145 @@
+package dev.ember.client;
+
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Locale;
+
+/** Draws the Ember HUD: info lines top-left, keystrokes under them, armor on the right. */
+final class EmberHud {
+    private static final ClickCounter LEFT = new ClickCounter();
+    private static final ClickCounter RIGHT = new ClickCounter();
+
+    private static final int MARGIN = 4;
+    private static final int PAD = 3;
+    private static final int PANEL = 0x80101014;
+    private static final int KEY_UP = 0x80101014;
+    private static final int KEY_DOWN = 0xC0FFFFFF;
+
+    private static final EquipmentSlot[] ARMOR = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+    private static final String[] ARMOR_LABEL = {"Helmet", "Chest", "Legs", "Boots"};
+
+    private EmberHud() {
+    }
+
+    /** F1 hides the HUD; Ember follows it. */
+    private static boolean hudHidden(Minecraft mc) {
+        return mc.gui.hud.isHidden();
+    }
+
+    static void render(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || EmberHud.hudHidden(mc)) {
+            return;
+        }
+        EmberConfig cfg = EmberConfig.get();
+        Font font = mc.font;
+
+        // Count clicks every frame so CPS stays accurate.
+        LEFT.update(mc.options.keyAttack.isDown());
+        RIGHT.update(mc.options.keyUse.isDown());
+
+        int y = MARGIN;
+        if (cfg.showFps) {
+            y = line(g, font, cfg, y, "FPS", String.valueOf(mc.getFps()));
+        }
+        if (cfg.showCps) {
+            y = line(g, font, cfg, y, "CPS", LEFT.cps() + " | " + RIGHT.cps());
+        }
+        if (cfg.showCoords) {
+            String xyz = player.getBlockX() + ", " + player.getBlockY() + ", " + player.getBlockZ();
+            y = line(g, font, cfg, y, "XYZ", xyz);
+            String facing = player.getDirection().toString().toLowerCase(Locale.ROOT);
+            y = line(g, font, cfg, y, "Facing", facing);
+        }
+        if (cfg.showKeystrokes) {
+            keystrokes(g, font, cfg, mc, MARGIN, y + 2);
+        }
+        if (cfg.showArmor) {
+            armor(g, font, cfg, player, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        }
+    }
+
+    /** One "Label: value" line with an optional dark panel behind it. Returns the next y. */
+    private static int line(GuiGraphicsExtractor g, Font font, EmberConfig cfg, int y, String label, String value) {
+        String head = label + ": ";
+        int w = font.width(head) + font.width(value);
+        int h = font.lineHeight;
+        if (cfg.showBackground) {
+            g.fill(MARGIN - PAD + 1, y - 2, MARGIN + w + PAD, y + h, PANEL);
+        }
+        g.text(font, head, MARGIN, y, cfg.accentColor, true);
+        g.text(font, value, MARGIN + font.width(head), y, cfg.textColor, true);
+        return y + h + 3;
+    }
+
+    private static void keystrokes(GuiGraphicsExtractor g, Font font, EmberConfig cfg, Minecraft mc, int x, int y) {
+        int s = 20;      // key size
+        int gap = 2;
+        int row = s + gap;
+        key(g, font, cfg, x + row, y, s, s, "W", mc.options.keyUp.isDown());
+        key(g, font, cfg, x, y + row, s, s, "A", mc.options.keyLeft.isDown());
+        key(g, font, cfg, x + row, y + row, s, s, "S", mc.options.keyDown.isDown());
+        key(g, font, cfg, x + row * 2, y + row, s, s, "D", mc.options.keyRight.isDown());
+        int half = (s * 3 + gap * 2 - gap) / 2;
+        key(g, font, cfg, x, y + row * 2, half, s, "LMB " + LEFT.cps(), mc.options.keyAttack.isDown());
+        key(g, font, cfg, x + half + gap, y + row * 2, half, s, "RMB " + RIGHT.cps(), mc.options.keyUse.isDown());
+        key(g, font, cfg, x, y + row * 3, s * 3 + gap * 2, 10, "", mc.options.keyJump.isDown());
+    }
+
+    private static void key(GuiGraphicsExtractor g, Font font, EmberConfig cfg, int x, int y, int w, int h,
+                            String label, boolean down) {
+        g.fill(x, y, x + w, y + h, down ? KEY_DOWN : KEY_UP);
+        if (!label.isEmpty()) {
+            int tx = x + (w - font.width(label)) / 2;
+            int ty = y + (h - font.lineHeight) / 2 + 1;
+            g.text(font, label, tx, ty, down ? 0xFF101014 : cfg.textColor, !down);
+        }
+    }
+
+    private static void armor(GuiGraphicsExtractor g, Font font, EmberConfig cfg, LocalPlayer player,
+                              int screenW, int screenH) {
+        int h = font.lineHeight + 3;
+        int y = screenH / 2 - (h * 5) / 2;
+        for (int i = 0; i < ARMOR.length; i++) {
+            y = armorLine(g, font, cfg, ARMOR_LABEL[i], player.getItemBySlot(ARMOR[i]), screenW, y);
+        }
+        armorLine(g, font, cfg, "Hand", player.getMainHandItem(), screenW, y);
+    }
+
+    private static int armorLine(GuiGraphicsExtractor g, Font font, EmberConfig cfg, String label, ItemStack stack,
+                                 int screenW, int y) {
+        int h = font.lineHeight + 3;
+        if (stack.isEmpty()) {
+            return y;
+        }
+        String value;
+        int color;
+        if (stack.isDamageableItem() && stack.getMaxDamage() > 0) {
+            int left = stack.getMaxDamage() - stack.getDamageValue();
+            int pct = Math.round(100f * left / stack.getMaxDamage());
+            value = left + " (" + pct + "%)";
+            color = pct > 50 ? 0xFF6BE675 : pct > 25 ? 0xFFF2D04B : 0xFFF25C54;
+        } else {
+            value = stack.getCount() > 1 ? "x" + stack.getCount() : "-";
+            color = cfg.textColor;
+        }
+        String head = label + ": ";
+        int w = font.width(head) + font.width(value);
+        int x = screenW - MARGIN - w;
+        if (cfg.showBackground) {
+            g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
+        }
+        g.text(font, head, x, y, cfg.accentColor, true);
+        g.text(font, value, x + font.width(head), y, color, true);
+        return y + h;
+    }
+}

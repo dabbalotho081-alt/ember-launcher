@@ -32,9 +32,15 @@ jobs:
           ./gradlew build --no-daemon
           ls -l build/libs
 
+      - name: Draw the Ember resource packs
+        run: |
+          python3 -m venv "$RUNNER_TEMP/packs-venv"
+          "$RUNNER_TEMP/packs-venv/bin/pip" install --quiet pillow numpy
+          "$RUNNER_TEMP/packs-venv/bin/python" -I tools/ember/make_packs.py ember-packs
+
       - name: Build the profiles (mods checked by sha512)
         run: |
-          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-0.4.jar
+          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-0.4.jar ember-packs
           find ember-seed -type f | sort
 
       - uses: actions/upload-artifact@v7

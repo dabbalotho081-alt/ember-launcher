@@ -11,6 +11,7 @@ import hashlib, json, os, sys, urllib.request
 
 OUT = sys.argv[1]
 HUD_JAR = sys.argv[2]
+PACKS_DIR = sys.argv[3] if len(sys.argv) > 3 else None
 CDN = "https://cdn.modrinth.com/data/"
 
 def m(path, size, sha512):
@@ -151,6 +152,13 @@ for folder, name, comps, mods, extras, options, maxmem, minmem, jvm in PROFILES:
     for jar in extras:
         with open(jar, "rb") as f:
             write(os.path.join(inst, "minecraft", "mods", os.path.basename(jar)), f.read())
+    # Ember's own resource packs (made by make_packs.py) for the modern profiles. They are
+    # available under Options > Resource Packs but not switched on.
+    if PACKS_DIR and not folder.endswith("1.8.9-PvP"):
+        for pack in sorted(os.listdir(PACKS_DIR)):
+            if pack.endswith(".zip"):
+                with open(os.path.join(PACKS_DIR, pack), "rb") as f:
+                    write(os.path.join(inst, "minecraft", "resourcepacks", pack), f.read())
 
 write(os.path.join(OUT, "emberlauncher.cfg"), "\n".join([
     "AutomaticJavaDownload=true",

@@ -51,6 +51,7 @@ class Hero : public QWidget {
     explicit Hero(QWidget* parent = nullptr);
     void setRunning(bool running);
     void setGlass(bool glass);
+    void setArt(const QPixmap& art);
 
    protected:
     void paintEvent(QPaintEvent*) override;
@@ -67,6 +68,7 @@ class Hero : public QWidget {
     float m_t = 0;
     bool m_running = false;
     bool m_glass = false;
+    QPixmap m_art;
 };
 
 class Shell : public QWidget {

@@ -153,7 +153,7 @@ void AccountListPage::on_actionAddOffline_triggered()
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account.") + "\n\n" +
                                        tr("Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, and your own skin won't show."),
                                    this);
-    dialog.setUsername("ember_player");  // Ember's default offline name; it can be changed here
+    dialog.setUsername(m_accounts->suggestedOfflineName());  // ember_player while it is free
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }

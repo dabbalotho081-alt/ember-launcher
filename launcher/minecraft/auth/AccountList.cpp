@@ -585,6 +585,14 @@ bool AccountList::offlineUnlocked()
     return anyAccountIsValid() || ember::launchers::unlocksOffline();
 }
 
+QString AccountList::suggestedOfflineName()
+{
+    for (int i = 0; i < count(); i++)
+        if (at(i)->profileName().compare("ember_player", Qt::CaseInsensitive) == 0)
+            return QString();
+    return "ember_player";
+}
+
 bool AccountList::ensureEmberPlayer()
 {
     // Only with no accounts at all, so a profile they added or removed on purpose is never touched,

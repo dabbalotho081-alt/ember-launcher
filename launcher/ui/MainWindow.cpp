@@ -101,6 +101,7 @@
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/MSALoginDialog.h"
+#include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/ember/EmberShell.h"
 #include "ui/ember/LauncherAccounts.h"
 #include "ui/ember/PrismBridge.h"
@@ -362,6 +363,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(accountMenu, &QMenu::aboutToShow, this, [this, accountMenu] {
             accountMenu->clear();
             accountMenu->addAction(tr("Sign in with Microsoft..."), this, &MainWindow::emberSignIn);
+            accountMenu->addAction(tr("Add offline account..."), this, &MainWindow::emberAddOffline);
             accountMenu->addSeparator();
             accountMenu->addActions(ui->accountsMenu->actions());  // your accounts, skins, manage accounts
         });
@@ -2184,6 +2186,35 @@ void MainWindow::emberSignIn()
     APPLICATION->updateCapabilities();
     APPLICATION->accounts()->addAccount(account);
     APPLICATION->accounts()->setDefaultAccount(account);
+}
+
+// More offline accounts beside ember_player, each behind the same check as Prism's own rule:
+// a Microsoft account with Minecraft, in Ember or in another launcher on this PC. Each one is
+// saved until it is removed, and the check runs again every time it plays.
+void MainWindow::emberAddOffline()
+{
+    auto accounts = APPLICATION->accounts();
+    if (!accounts->offlineUnlocked()) {
+        CustomMessageBox::selectable(this, tr("Add offline account"),
+                                     tr("Offline accounts need a Microsoft account that owns Minecraft first. Sign in with "
+                                        "Microsoft here, or in Prism Launcher, the Minecraft Launcher, the Modrinth App, ATLauncher "
+                                        "or MultiMC on this PC, then try again."),
+                                     QMessageBox::Information)
+            ->show();
+        return;
+    }
+    ChooseOfflineNameDialog dialog(tr("Pick a name for the new offline account.") + "\n\n" +
+                                       tr("Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, "
+                                          "and your own skin won't show."),
+                                   this);
+    dialog.setUsername(accounts->suggestedOfflineName());
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (auto account = MinecraftAccount::createOffline(dialog.getUsername())) {
+        account->login()->start();  // offline accounts finish at once
+        accounts->addAccount(account);
+        accounts->setDefaultAccount(account);
+    }
 }
 
 void MainWindow::emberApplyLook()

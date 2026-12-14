@@ -109,6 +109,8 @@ class AccountList : public QAbstractListModel {
     // Ember: when Prism Launcher on this PC has a Microsoft account that owns Minecraft and Ember has no
     // account yet, add the offline account "ember_player" and make it the default. Returns true if added.
     bool ensureEmberPlayer();
+    // Ember: a name for a new offline account: ember_player while that name is free, else empty.
+    QString suggestedOfflineName();
 
     bool isActive() const;
 

@@ -10,5 +10,16 @@
   },
   "devDependencies": {
     "wrangler": "4.173.1"
+  },
+  "description": "Ember friends and chat service for Cloudflare Workers",
+  "cloudflare": {
+    "bindings": {
+      "HUB": {
+        "description": "Stores friends, requests and chat messages for your Ember friends service."
+      },
+      "MOJANG_SESSION_URL": {
+        "description": "Mojang's session check for Microsoft accounts. Leave as it is."
+      }
+    }
   }
 }

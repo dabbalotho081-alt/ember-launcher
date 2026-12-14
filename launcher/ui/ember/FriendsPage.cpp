@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QDateTime>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -72,16 +73,32 @@ QWidget* FriendsPage::makeSetup()
     auto col = new QVBoxLayout(w);
     col->setContentsMargins(0, 4, 0, 0);
     col->setSpacing(10);
-    col->addWidget(label(tr("Friends and chat use a small online service that belongs to whoever runs this copy of Ember. "
-                            "It's set up once on a free Cloudflare account; the Ember launcher guide has the steps."),
+    col->addWidget(label(tr("Friends and chat use a small online service that you run on your own free Cloudflare account. "
+                            "If a friend already set one up, paste their address below instead."),
                          "EmberPageHint"));
+    col->addWidget(label(tr("Set it up once"), "EmberSection"));
+    col->addWidget(label(tr("1. Press the button, then sign in to Cloudflare (or make a free account) and connect GitHub when it asks.\n"
+                            "2. Press Create and Deploy, and wait for it to finish.\n"
+                            "3. Copy the workers.dev address it shows and paste it below."),
+                         "EmberPageHint"));
+    auto deploy = button(tr("Set up on Cloudflare..."), "EmberPlay");
+    deploy->setFixedHeight(38);
+    connect(deploy, &QPushButton::clicked, this, [] {
+        QDesktopServices::openUrl(QUrl(QStringLiteral(
+            "https://deploy.workers.cloudflare.com/?url=https://github.com/dabbalotho081-alt/ember-launcher/tree/main/friends-server")));
+    });
+    auto deployRow = new QHBoxLayout;
+    deployRow->addWidget(deploy);
+    deployRow->addStretch();
+    col->addLayout(deployRow);
+    col->addSpacing(8);
     col->addWidget(label(tr("Service address"), "EmberSection"));
     auto row = new QHBoxLayout;
     m_serverEdit = new QLineEdit;
     m_serverEdit->setObjectName("EmberAddress");
     m_serverEdit->setPlaceholderText("https://ember-friends.your-name.workers.dev");
     m_serverEdit->setFixedHeight(38);
-    auto save = button(tr("Save"), "EmberPlay");
+    auto save = button(tr("Save"));
     save->setFixedHeight(38);
     auto choose = [this] {
         m_editingServer = false;

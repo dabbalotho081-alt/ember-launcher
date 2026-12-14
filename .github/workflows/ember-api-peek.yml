@@ -18,24 +18,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - name: Blend Frames for 26.2 and Sodium latency options
+      - name: Sodium render-ahead option
         run: |
-          curl -sS 'https://api.modrinth.com/v2/project/blend-frames/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' \
-            | jq -r '.[0:3][] | .version_number + " " + .date_published + " " + .files[0].url + " " + (.files[0].size|tostring) + " " + .files[0].hashes.sha512 + " deps=" + ([.dependencies[]|.project_id+":"+.dependency_type]|join(","))'
-          curl -sS 'https://api.modrinth.com/v2/project/blend-frames' | jq -r '.license.id, .source_url, .body' | head -120
-          URL=$(curl -sS 'https://api.modrinth.com/v2/project/blend-frames/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' | jq -r '.[0].files[0].url')
-          curl -sSL -o bf.jar "$URL"; sha512sum bf.jar
-          unzip -p bf.jar fabric.mod.json; echo
-          unzip -l bf.jar | awk '{print $4}' | grep -v '^$' | head -80
-          for c in $(unzip -l bf.jar | awk '{print $4}' | grep '\.class$' | grep -i -E 'config|setting|option|state|blend' | grep -v '\$' | sed 's/\.class$//;s#/#.#g' | head -12); do
-            echo "=================== $c"; javap -cp bf.jar -p "$c" | grep -v 'lambda\$' | head -70
-          done
-          mkdir bfx && cd bfx && unzip -q ../bf.jar && grep -r -a -o -h -E '"[a-zA-Z_]+"' --include=*.class . | sort -u | head -150; cd ..
-          SURL='https://cdn.modrinth.com/data/AANobbMI/versions/ptevCkYt/sodium-fabric-0.9.4%2Bmc26.2.jar'
-          curl -sSL -o so.jar "$SURL"
-          mkdir sox && cd sox && unzip -q ../so.jar && grep -r -l -a -i -E 'render_ahead|renderahead|frame_?pacing|latency' . | head -20
-          grep -r -a -o -h -i -E '[a-z_.]*(render_ahead|renderahead|frame_pacing|latency)[a-z_.]*' . | sort | uniq -c | head -30
-          cat assets/sodium/lang/en_us.json 2>/dev/null | grep -i -E 'ahead|latency|pacing|no_error|vsync' | head
+          curl -sSL -o so.jar 'https://cdn.modrinth.com/data/AANobbMI/versions/ptevCkYt/sodium-fabric-0.9.4%2Bmc26.2.jar'
+          mkdir sox && cd sox && unzip -q ../so.jar
+          F=$(grep -r -l -a -E 'cpu_render_ahead_limit|cpuRenderAhead|renderAhead' --include=*.class . | head -10); echo "$F"
+          for f in $F; do c=$(echo "$f" | sed 's#^\./##;s/\.class$//;s#/#.#g'); echo "=================== $c"; javap -cp . -p "$c" | grep -v 'lambda\$' | head -60; done
+          grep -r -a -o -h -E '"[a-z_]*(ahead|advanced|performance)[a-z_]*"|[a-zA-Z]*[Rr]enderAhead[a-zA-Z]*' --include=*.class . | sort | uniq -c | head -20
+          grep -r -l -a 'sodium-options.json\|sodium-options' --include=*.class . | head
       - name: Super Resolution for 26.2 (Fabric)
         run: |
           curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' \

@@ -25,11 +25,10 @@ jobs:
           URL=$(curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' | jq -r '.[0].files[0].url')
           curl -sSL -o sr.jar "$URL"
           sha512sum sr.jar
-          unzip -p sr.jar fabric.mod.json
-          unzip -l sr.jar | awk '{print $4}' | grep -i -E 'config|option|\.json$|\.toml$|setting|keybind|api/' | grep -v -E 'shaders/|\.glsl|\.spv|lang/' | head -80
-          for c in $(unzip -l sr.jar | awk '{print $4}' | grep -i -E '(config|Config|Option|Setting)[A-Za-z]*\.class$' | grep -v '\$' | head -12); do
-            n=${c%.class}; n=${n//\//.}
+          for n in io.homo.superresolution.api.registry.AlgorithmDescription io.homo.superresolution.api.registry.AlgorithmRegistry io.homo.superresolution.common.config.SuperResolutionConfig; do
             echo "=================== $n"
-            javap -cp sr.jar -p "$n" | grep -v 'lambda\$' | head -70
+            javap -cp sr.jar -p "$n" | grep -v 'lambda\$' | grep -v 'public static final io.homo.superresolution.api.config' | head -90
           done
-          unzip -p sr.jar 'assets/*/lang/en_us.json' 2>/dev/null | head -80
+          unzip -l sr.jar | awk '{print $4}' | grep -i 'registry/' | head -30
+          unzip -p sr.jar 'assets/*/lang/en_us.json' | grep -i -E 'fsr|algorithm\.|upscale_ratio|ratio|enable_upscale' | head -60
+          mkdir x && cd x && unzip -q ../sr.jar 'io/homo/superresolution/*' && grep -r -a -o -h -E '"?(fsr[0-9a-z_]*|sgsr[0-9a-z_]*|none)"?' io | sort | uniq -c | sort -rn | head -30

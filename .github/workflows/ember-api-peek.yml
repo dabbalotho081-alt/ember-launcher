@@ -18,17 +18,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - name: Super Resolution frame generation and low latency
+      - name: Sodium render-ahead option
         run: |
-          curl -sSL -o sr.jar 'https://cdn.modrinth.com/data/Hf3Qz2H3/versions/Db25CEsf/super_resolution-fabric-26.2-0.9.3-alpha.2%2Bopengl.jar'
-          javap -cp sr.jar -p io.homo.superresolution.common.config.SuperResolutionConfig | grep -v 'lambda\$' | sed -n '/getFrameGenerationProvider/,$p'
-          unzip -l sr.jar | awk '{print $4}' | grep -i -E 'lowlatency|framegeneration|antilag|reflex|presentation/' | grep -v '\$' | head -60
-          for c in $(unzip -l sr.jar | awk '{print $4}' | grep -E '\.class$' | grep -i -E '(lowlatency|framegeneration)/' | grep -v '\$' | sed 's/\.class$//;s#/#.#g' | head -25); do
-            echo "=================== $c"; javap -cp sr.jar -p "$c" | grep -v 'lambda\$' | head -45
-          done
-          unzip -p sr.jar 'assets/*/lang/en_us.json' | grep -i -E 'latency|reflex|anti_?lag|frame_?gen|framegen|present' | head -80
-          unzip -p sr.jar fabric.mod.json | head -60
-          unzip -l sr.jar | awk '{print $4}' | grep -i -E '\.(dll|so|dylib|jar)$' | head -30
+          curl -sSL -o so.jar 'https://cdn.modrinth.com/data/AANobbMI/versions/ptevCkYt/sodium-fabric-0.9.4%2Bmc26.2.jar'
+          echo "---- SodiumOptions"
+          javap -cp so.jar -p net.caffeinemc.mods.sodium.client.gui.SodiumOptions || true
+          unzip -l so.jar | awk '{print $4}' | grep 'SodiumOptions' || true
+          for c in $(unzip -l so.jar | awk '{print $4}' | grep 'SodiumOptions\$' | sed 's/\.class$//;s#/#.#g'); do echo "---- $c"; javap -cp so.jar -p "$c" || true; done
+          echo "---- users of cpuRenderAheadLimit"
+          mkdir sox; cd sox; unzip -q ../so.jar
+          grep -r -l -a 'cpuRenderAheadLimit' --include=*.class . || true
+          grep -r -l -a 'sodium-options' --include=*.class . || true
+          grep -r -l -a 'SodiumOptions' --include=*.class . | grep -i -E 'client/(SodiumClientMod|gui/)' | head || true
       - name: Super Resolution for 26.2 (Fabric)
         run: |
           curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' \

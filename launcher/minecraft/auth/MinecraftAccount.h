@@ -87,6 +87,10 @@ class MinecraftAccount : public QObject, public Usable {
 
     static MinecraftAccountPtr createOffline(const QString& username);
 
+    // Ember: give an offline account a new name. Its UUID stays the same, so singleplayer worlds
+    // keep its inventory and position. Does nothing for other account types.
+    bool renameOffline(const QString& username);
+
     static MinecraftAccountPtr loadFromJsonV3(const QJsonObject& json);
 
     static QUuid uuidFromUsername(QString username);

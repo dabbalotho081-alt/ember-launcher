@@ -372,6 +372,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             accountMenu->clear();
             accountMenu->addAction(tr("Sign in with Microsoft..."), this, &MainWindow::emberSignIn);
             accountMenu->addAction(tr("Add offline account..."), this, &MainWindow::emberAddOffline);
+            auto rename = accountMenu->addAction(tr("Rename offline account..."), this, &MainWindow::emberRenameOffline);
+            auto current = APPLICATION->accounts()->defaultAccount();
+            rename->setEnabled(current && current->accountType() == AccountType::Offline);
+            if (!rename->isEnabled())
+                rename->setToolTip(tr("Pick an offline account first."));
             accountMenu->addSeparator();
             accountMenu->addActions(ui->accountsMenu->actions());  // your accounts, skins, manage accounts
         });
@@ -2405,6 +2410,44 @@ void MainWindow::emberAddOffline()
         accounts->addAccount(account);
         accounts->setDefaultAccount(account);
     }
+}
+
+// Rename the offline account in use. It keeps its UUID, so worlds keep its inventory.
+void MainWindow::emberRenameOffline()
+{
+    auto accounts = APPLICATION->accounts();
+    auto account = accounts->defaultAccount();
+    if (!account || account->accountType() != AccountType::Offline) {
+        CustomMessageBox::selectable(this, tr("Rename offline account"),
+                                     tr("Pick the offline account you want to rename first, then try again."),
+                                     QMessageBox::Information)
+            ->show();
+        return;
+    }
+    const QString old = account->profileName();
+    ChooseOfflineNameDialog dialog(tr("Pick a new name for %1.").arg(old) + "\n\n" +
+                                       tr("Your singleplayer worlds keep this account's inventory and position. On LAN worlds and "
+                                          "offline servers you show up with the new name. Your Ember friends name doesn't change."),
+                                   this);
+    dialog.setUsername(old);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QString name = dialog.getUsername().trimmed();
+    if (name.isEmpty() || name == old)
+        return;
+    for (int i = 0; i < accounts->count(); i++) {
+        auto other = accounts->at(i);
+        if (other != account && other->accountType() == AccountType::Offline &&
+            other->profileName().compare(name, Qt::CaseInsensitive) == 0) {
+            CustomMessageBox::selectable(this, tr("Rename offline account"),
+                                         tr("You already have an offline account called %1.").arg(other->profileName()),
+                                         QMessageBox::Warning)
+                ->show();
+            return;
+        }
+    }
+    account->renameOffline(name);
+    defaultAccountChanged();
 }
 
 void MainWindow::emberApplyLook()

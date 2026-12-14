@@ -89,6 +89,16 @@ MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
     return account;
 }
 
+bool MinecraftAccount::renameOffline(const QString& username)
+{
+    if (data.type != AccountType::Offline || username.isEmpty())
+        return false;
+    data.yggdrasilToken.extra["userName"] = username;
+    data.minecraftProfile.name = username;
+    emit changed();
+    return true;
+}
+
 QJsonObject MinecraftAccount::saveToJson() const
 {
     return data.saveState();

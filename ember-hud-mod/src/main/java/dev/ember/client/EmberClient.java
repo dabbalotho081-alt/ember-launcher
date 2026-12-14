@@ -64,6 +64,7 @@ public final class EmberClient implements ClientModInitializer {
                     client.gui.setScreen(new WaypointScreen(null));
                 }
             }
+            OfflineSkin.tick(client);
             Waypoints.tick(client);
             Minimap.tick(client);
             EmberHud.tick(client);

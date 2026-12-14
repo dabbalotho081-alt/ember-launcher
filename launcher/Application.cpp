@@ -41,6 +41,7 @@
  */
 
 #include "Application.h"
+#include "ui/ember/OfflineSkinDialog.h"
 #include <QRegularExpression>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -1614,6 +1615,8 @@ void Application::emberWriteHostingConfig(MinecraftInstance* instance, Minecraft
         f.write(QJsonDocument(o).toJson());
         f.commit();
     }
+    // The offline account's skin, for the Ember Client mod to show on your own player.
+    ember::offlineskin::writeForLaunch(instance->gameRoot(), account);
 }
 
 bool Application::launch(MinecraftInstance* instance,

@@ -3,12 +3,14 @@ package dev.ember.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -20,7 +22,7 @@ import java.util.function.Supplier;
  */
 public final class EmberMenuScreen extends Screen {
     private enum Tab {
-        HUD("HUD"), INFO("Info"), MAP("Map"), PVP("PvP"), LOOK("Look");
+        HUD("HUD"), INFO("Info"), MAP("Map"), PVP("PvP"), LOOK("Look"), MODS("Mods");
 
         final String label;
 
@@ -30,7 +32,10 @@ public final class EmberMenuScreen extends Screen {
     }
 
     /** One clickable cell: its text is read again after each click. */
-    private record Cell(Supplier<String> text, Runnable click) {
+    private record Cell(Supplier<String> text, Runnable click, boolean enabled) {
+        Cell(Supplier<String> text, Runnable click) {
+            this(text, click, true);
+        }
     }
 
     /** One line of the menu: the feature's switch and, optionally, its setting. */
@@ -38,6 +43,7 @@ public final class EmberMenuScreen extends Screen {
     }
 
     private static Tab tab = Tab.HUD;
+    private static String modQuery = "";
     private final Screen parent;
     private int page;
 
@@ -65,9 +71,27 @@ public final class EmberMenuScreen extends Screen {
             this.addRenderableWidget(b);
         }
 
+        // The Mods tab gets a search box above its list.
+        int top = 56;
+        if (tab == Tab.MODS) {
+            EditBox search = new EditBox(this.font, this.width / 2 - 157, top, 314, 20,
+                    Component.literal("Search mods"));
+            search.setHint(Component.literal("Search mods"));
+            search.setValue(modQuery);
+            search.setResponder(text -> {
+                if (!text.equals(modQuery)) {
+                    modQuery = text;
+                    page = 0;
+                    this.rebuildWidgets();
+                }
+            });
+            this.addRenderableWidget(search);
+            this.setInitialFocus(search);
+            top += 26;
+        }
+
         // Lines for the open tab, with pages when the window is short.
         List<Line> lines = linesFor(tab);
-        int top = 56;
         int rowH = 24;
         int perPage = Math.max(3, (this.height - top - 56) / rowH);
         int pages = Math.max(1, (lines.size() + perPage - 1) / perPage);
@@ -105,10 +129,12 @@ public final class EmberMenuScreen extends Screen {
     }
 
     private void addCell(Cell cell, int x, int y, int w) {
-        this.addRenderableWidget(Button.builder(Component.literal(cell.text().get()), b -> {
+        Button button = Button.builder(Component.literal(cell.text().get()), b -> {
             cell.click().run();
             b.setMessage(Component.literal(cell.text().get()));
-        }).bounds(x, y, w, 20).build());
+        }).bounds(x, y, w, 20).build();
+        button.active = cell.enabled();
+        this.addRenderableWidget(button);
     }
 
     // ---- What each tab holds ------------------------------------------------------------------
@@ -199,6 +225,41 @@ public final class EmberMenuScreen extends Screen {
                         i -> c.accentColor = EmberConfig.ACCENT_COLORS[i])));
                 l.add(line(toggle("Build name (top right)", () -> c.showVersion, v -> c.showVersion = v)));
                 l.add(line(toggle("Ember button in pause menu", () -> c.pauseMenuButton, v -> c.pauseMenuButton = v)));
+            }
+            case MODS -> {
+                String q = modQuery.trim().toLowerCase(Locale.ROOT);
+                if (q.isEmpty() && ModSettings.hasModMenu()) {
+                    l.add(line(action("All mods in Mod Menu...", () -> {
+                        EmberConfig.save();
+                        Screen s = ModSettings.modMenu(this);
+                        if (s != null) {
+                            this.minecraft.gui.setScreen(s);
+                        }
+                    })));
+                }
+                for (ModSettings.Entry e : ModSettings.all()) {
+                    if (!q.isEmpty() && !e.name().toLowerCase(Locale.ROOT).contains(q)
+                            && !e.id().toLowerCase(Locale.ROOT).contains(q)) {
+                        continue;
+                    }
+                    String label = e.name() + "  " + e.version();
+                    if (e.hasSettings()) {
+                        Runnable open = () -> {
+                            EmberConfig.save();
+                            Screen s = ModSettings.open(e, this);
+                            if (s != null) {
+                                this.minecraft.gui.setScreen(s);
+                            }
+                        };
+                        l.add(new Line(new Cell(() -> label, open, true), action("Settings...", open)));
+                    } else {
+                        l.add(new Line(new Cell(() -> label, () -> {}, true),
+                                new Cell(() -> "No settings", () -> {}, false)));
+                    }
+                }
+                if (l.isEmpty()) {
+                    l.add(line(new Cell(() -> "No mods match", () -> {}, false)));
+                }
             }
         }
         return l;

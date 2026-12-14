@@ -866,6 +866,8 @@ SET(LAUNCHER_SOURCES
     ui/ember/FriendsPage.h
     ui/ember/PrismBridge.cpp
     ui/ember/PrismBridge.h
+    ui/ember/OfflineSkinDialog.cpp
+    ui/ember/OfflineSkinDialog.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h
     ui/themes/HintOverrideProxyStyle.cpp

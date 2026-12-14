@@ -3,7 +3,7 @@
   "id": "emberclient",
   "version": "${version}",
   "name": "Ember Client",
-  "description": "A clean, lightweight HUD: FPS, CPS, keystrokes, armor durability, coordinates and zoom. No telemetry. Also lets you choose who can join your open-to-LAN world.",
+  "description": "A clean, lightweight HUD: FPS, CPS, keystrokes, armor durability, coordinates and zoom. No telemetry. Also lets you choose who can join your open-to-LAN world, opens every mod's settings from one menu, and shows your offline account's skin.",
   "authors": ["Carter Abraham"],
   "license": "MIT",
   "icon": "assets/emberclient/icon.png",

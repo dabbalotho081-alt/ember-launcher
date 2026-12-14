@@ -120,6 +120,7 @@
 #include "ui/dialogs/ResourceDownloadDialog.h"
 #include "tasks/ConcurrentTask.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
+#include "ui/ember/OfflineSkinDialog.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -799,7 +800,9 @@ void MainWindow::repopulateAccountsMenu()
     auto accounts = APPLICATION->accounts();
     MinecraftAccountPtr defaultAccount = accounts->defaultAccount();
 
-    bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
+    // Ember: offline accounts get a skin too, kept on this PC and shown by the Ember Client mod.
+    bool canChangeSkin = defaultAccount && !defaultAccount->isActive() &&
+                         (defaultAccount->accountType() == AccountType::MSA || defaultAccount->accountType() == AccountType::Offline);
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
     QString active_profileId = "";
@@ -1609,6 +1612,9 @@ void MainWindow::on_actionManageSkins_triggered()
 
     if (account && (account->accountType() == AccountType::MSA) && !account->isActive()) {
         SkinManageDialog dialog(this, account);
+        dialog.exec();
+    } else if (account && account->accountType() == AccountType::Offline) {
+        ember::OfflineSkinDialog dialog(this, account);
         dialog.exec();
     }
 }

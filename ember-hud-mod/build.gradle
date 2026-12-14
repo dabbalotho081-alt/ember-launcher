@@ -11,6 +11,11 @@ base {
 }
 
 repositories {
+    // Google's copy of Maven Central, tried first: Central itself often answers "too many requests" to CI.
+    maven {
+        name = 'MavenCentralMirror'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
     mavenCentral()
 }
 

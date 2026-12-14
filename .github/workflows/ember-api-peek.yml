@@ -1,6 +1,6 @@
 name: Ember mod API check
 
-# Prints the shape of a few Minecraft classes, so the Ember mod's code can match this version.
+# Prints the shape of a mod Ember bundles, so Ember's options can switch it on and off.
 on:
   workflow_dispatch:
   push:
@@ -14,25 +14,22 @@ jobs:
   peek:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
-          cache: gradle
-      - name: Fetch Minecraft through Loom
-        working-directory: ember-hud-mod
+      - name: Super Resolution for 26.2 (Fabric)
         run: |
-          chmod +x gradlew
-          for i in 1 2 3; do ./gradlew compileJava --no-daemon -q && break; sleep 60; done
-      - name: Show classes
-        run: |
-          JAR=$(find ~/.gradle ember-hud-mod/.gradle -name 'minecraft-*.jar' -size +5M 2>/dev/null | grep -v sources | grep -i -E 'merged|client|common' | head -1)
-          echo "JAR=$JAR"
-          find ~/.gradle ember-hud-mod/.gradle -name 'minecraft-*.jar' -size +5M 2>/dev/null | head -20
-          unzip -l "$JAR" | grep -i -E 'PlayerSkin|ClientAsset|PlayerModelType|AbstractClientPlayer|DynamicTexture|SkinManager|EditBox|AvatarRenderer|PlayerRenderer|NativeImage|TextureManager|PlayerInfo' | awk '{print $4}' | grep -v '\$.*\$' | head -60
-          for c in $(unzip -l "$JAR" | awk '{print $4}' | grep -E '/(PlayerSkin|ClientAsset|PlayerModelType|AbstractClientPlayer|DynamicTexture|SkinManager|EditBox|NativeImage|TextureManager|PlayerInfo|AbstractTexture)(\$[A-Za-z]+)?\.class$'); do
+          curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' \
+            | jq -r '.[0:3][] | .version_number + " " + .date_published + " " + .files[0].url + " " + (.files[0].size|tostring) + " " + .files[0].hashes.sha512'
+          URL=$(curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' | jq -r '.[0].files[0].url')
+          curl -sSL -o sr.jar "$URL"
+          sha512sum sr.jar
+          unzip -p sr.jar fabric.mod.json
+          unzip -l sr.jar | awk '{print $4}' | grep -i -E 'config|option|\.json$|\.toml$|setting|keybind|api/' | grep -v -E 'shaders/|\.glsl|\.spv|lang/' | head -80
+          for c in $(unzip -l sr.jar | awk '{print $4}' | grep -i -E '(config|Config|Option|Setting)[A-Za-z]*\.class$' | grep -v '\$' | head -12); do
             n=${c%.class}; n=${n//\//.}
             echo "=================== $n"
-            javap -cp "$JAR" -p "$n" | grep -v 'lambda\$' | head -80
+            javap -cp sr.jar -p "$n" | grep -v 'lambda\$' | head -70
           done
+          unzip -p sr.jar 'assets/*/lang/en_us.json' 2>/dev/null | head -80

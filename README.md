@@ -30,6 +30,11 @@ reports about this build.
 
 Modrinth and CurseForge browsing work as in Prism Launcher (CurseForge needs your own API key).
 
+## Code signing policy
+
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md). Free code signing provided by
+SignPath.io, certificate by SignPath Foundation (once the project is accepted).
+
 ## Licence and credit
 
 Ember Launcher is licensed under the GNU GPL v3, the same as Prism Launcher; see

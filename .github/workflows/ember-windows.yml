@@ -102,6 +102,44 @@ jobs:
           Copy-Item -Recurse -Force ember-seed\* install-portable\
           Get-ChildItem install-portable | Format-Table Name
 
+      # Code signing through SignPath Foundation (free for open-source projects).
+      # Off until the repository variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set.
+      - name: Collect the launcher programs for signing
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory to-sign | Out-Null
+          Copy-Item install\emberlauncher.exe, install\emberlauncher_filelink.exe to-sign\
+
+      - name: Upload the unsigned launcher programs
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        id: unsigned-programs
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-programs
+          path: to-sign
+
+      - name: Sign the launcher programs
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'ember-launcher' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: programs
+          github-artifact-id: ${{ steps.unsigned-programs.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-programs
+
+      - name: Use the signed launcher programs
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          Copy-Item -Force signed-programs\*.exe install\
+          Copy-Item -Force signed-programs\*.exe install-portable\
+
       - name: Make the installer
         shell: pwsh
         run: |
@@ -109,6 +147,35 @@ jobs:
           makensis -NOCD "${{ github.workspace }}\build\program_info\win_install.nsi"
           cd ..
           Get-Item EmberLauncher-Setup.exe
+
+      - name: Upload the unsigned installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        id: unsigned-installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: EmberLauncher-Setup.exe
+          archive: false
+
+      - name: Sign the installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'ember-launcher' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          skip-decompress: true
+          output-artifact-directory: signed-installer
+
+      - name: Use the signed installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: Copy-Item -Force signed-installer\EmberLauncher-Setup.exe .
 
       - name: Zip the portable version
         shell: pwsh

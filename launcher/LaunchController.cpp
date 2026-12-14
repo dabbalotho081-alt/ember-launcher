@@ -34,6 +34,7 @@
  *      limitations under the License.
  */
 
+#include "ui/ember/LauncherAccounts.h"
 #include "LaunchController.h"
 #include "Application.h"
 #include "launch/steps/PrintServers.h"
@@ -94,7 +95,7 @@ void LaunchController::decideAccount()
     }
 
     if (accounts->ensureEmberPlayer()) {
-        // Ember: Prism has a Microsoft account that owns Minecraft, so the offline profile ember_player was added.
+        // Ember: another launcher on this PC has a Microsoft account with Minecraft, so ember_player was added.
         m_accountToUse = accounts->defaultAccount();
     }
 
@@ -157,17 +158,21 @@ LaunchDecision LaunchController::decideLaunchMode()
     }
 
     if (!accountToCheck) {
-        // Ember: an offline account plays the full game, offline, while Prism Launcher on this PC has a
-        // Microsoft account that owns Minecraft. This is checked again at every launch.
+        // Ember: an offline account plays the full game, offline, while another launcher on this PC has a
+        // Microsoft account with Minecraft. This is checked again at every launch.
         if (m_accountToUse->accountType() == AccountType::Offline && APPLICATION->accounts()->offlineUnlocked()) {
             if (!APPLICATION->settings()->get("EmberOfflineNoteShown").toBool()) {
                 // said once, the first time an offline profile plays
+                QString via;
+                ember::launchers::unlocksOffline(&via);
+                if (via.isEmpty())
+                    via = tr("Another launcher");
                 CustomMessageBox::selectable(m_parentWidget, tr("Playing offline"),
-                                             tr("You're playing as %1, an offline profile. Prism Launcher on this PC has a Microsoft "
-                                                "account that owns Minecraft, so the full game runs.\n\n"
+                                             tr("You're playing as %1, an offline profile. %2 on this PC has a Microsoft "
+                                                "account with Minecraft, so the full game runs.\n\n"
                                                 "Offline play is for singleplayer and LAN worlds only. Online servers won't let you in, "
                                                 "and your own skin won't show.")
-                                                 .arg(m_accountToUse->profileName()),
+                                                 .arg(m_accountToUse->profileName(), via),
                                              QMessageBox::Information, QMessageBox::Ok)
                     ->exec();
                 APPLICATION->settings()->set("EmberOfflineNoteShown", true);

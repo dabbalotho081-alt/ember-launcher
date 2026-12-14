@@ -272,6 +272,7 @@ class MainWindow : public QMainWindow {
     void emberGetMods();
     void emberApplyLook();
     void emberSignIn();
+    void emberSyncPlayThrough();
     QString m_currentInstIcon;
 
     // managed by the application object

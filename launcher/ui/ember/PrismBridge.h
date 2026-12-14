@@ -31,4 +31,13 @@ bool unlocksOffline(QString* accountName = nullptr);
 // through Prism. Returns an empty string on success, or what went wrong.
 QString play(const Info& info, const QString& instanceRoot, const QString& instanceId, bool* copied);
 
+// Shared with the other MultiMC-style launchers (MultiMC itself):
+// whether an accounts.json in MultiMC's format lists a Microsoft account that owns Minecraft,
+bool listsOwningMicrosoftAccount(const QString& accountsFile, QString* name);
+// the instances folder named in a MultiMC-style config file,
+QString instancesDirFrom(const QString& dataDir, const QString& cfgName);
+// and copying a profile in and starting it with "<exe> --launch <id>".
+QString playThrough(const QString& launcherName, const QString& exe, const QString& instancesDir, const QString& instanceRoot,
+                    const QString& instanceId, bool* copied);
+
 }  // namespace ember::prism

@@ -858,6 +858,8 @@ SET(LAUNCHER_SOURCES
     ui/themes/GlassTheme.h
     ui/ember/EmberShell.cpp
     ui/ember/EmberShell.h
+    ui/ember/LauncherAccounts.cpp
+    ui/ember/LauncherAccounts.h
     ui/ember/PrismBridge.cpp
     ui/ember/PrismBridge.h
     ui/themes/ITheme.cpp

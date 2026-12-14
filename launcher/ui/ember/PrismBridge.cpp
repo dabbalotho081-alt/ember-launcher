@@ -79,9 +79,9 @@ static QStringList exeCandidates(const QString& dataDir)
 // file is looked at or kept.
 // Looks only at each account's type, Minecraft name and whether it owns the game, the same
 // things Prism checks before it allows an offline account. Nothing else is kept.
-static bool hasMicrosoftAccount(const QString& dataDir, QString* name)
+bool listsOwningMicrosoftAccount(const QString& accountsFile, QString* name)
 {
-    QFile f(dataDir + "/accounts.json");
+    QFile f(accountsFile);
     if (!f.open(QIODevice::ReadOnly))
         return false;
     const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
@@ -105,10 +105,15 @@ static bool hasMicrosoftAccount(const QString& dataDir, QString* name)
     return false;
 }
 
-static QString instancesDirOf(const QString& dataDir)
+static bool hasMicrosoftAccount(const QString& dataDir, QString* name)
+{
+    return listsOwningMicrosoftAccount(dataDir + "/accounts.json", name);
+}
+
+QString instancesDirFrom(const QString& dataDir, const QString& cfgName)
 {
     QString dir = "instances";
-    QFile cfg(dataDir + "/prismlauncher.cfg");
+    QFile cfg(dataDir + "/" + cfgName);
     if (cfg.open(QIODevice::ReadOnly | QIODevice::Text)) {
         QTextStream in(&cfg);
         while (!in.atEnd()) {
@@ -122,6 +127,11 @@ static QString instancesDirOf(const QString& dataDir)
     if (dir.isEmpty())
         dir = "instances";
     return QDir::isAbsolutePath(dir) ? QDir::cleanPath(dir) : QDir::cleanPath(dataDir + "/" + dir);
+}
+
+static QString instancesDirOf(const QString& dataDir)
+{
+    return instancesDirFrom(dataDir, "prismlauncher.cfg");
 }
 
 Info detect()
@@ -174,21 +184,29 @@ QString play(const Info& info, const QString& instanceRoot, const QString& insta
         *copied = false;
     if (!info.ready())
         return info.status();
+    return playThrough("Prism Launcher", info.exe, info.instancesDir, instanceRoot, instanceId, copied);
+}
+
+QString playThrough(const QString& launcherName, const QString& exe, const QString& instancesDir, const QString& instanceRoot,
+                    const QString& instanceId, bool* copied)
+{
+    if (copied)
+        *copied = false;
     if (instanceId.isEmpty() || instanceId.contains('/') || instanceId.contains('\\') || instanceId.startsWith('.'))
-        return tr("This profile's folder name can't be used in Prism.");
-    const QString target = info.instancesDir + "/" + instanceId;
+        return tr("This profile's folder name can't be used in %1.").arg(launcherName);
+    const QString target = instancesDir + "/" + instanceId;
     if (!QFileInfo(target).exists()) {
         if (!QFileInfo(instanceRoot + "/instance.cfg").exists())
             return tr("Couldn't find this profile's files.");
         if (!copyTree(instanceRoot, target)) {
             QDir(target).removeRecursively();
-            return tr("Couldn't copy the profile into Prism's instances folder.");
+            return tr("Couldn't copy the profile into %1's instances folder.").arg(launcherName);
         }
         if (copied)
             *copied = true;
     }
-    if (!QProcess::startDetached(info.exe, { "--launch", instanceId }))
-        return tr("Couldn't start Prism Launcher.");
+    if (!QProcess::startDetached(exe, { "--launch", instanceId }))
+        return tr("Couldn't start %1.").arg(launcherName);
     return QString();
 }
 

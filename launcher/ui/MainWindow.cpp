@@ -102,6 +102,7 @@
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui/ember/EmberShell.h"
+#include "ui/ember/LauncherAccounts.h"
 #include "ui/ember/PrismBridge.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
 #include "ui/dialogs/ExportPackDialog.h"
@@ -2069,7 +2070,23 @@ void MainWindow::emberSyncSelection()
     } else {
         m_emberShell->setInstance(ember::Profile{}, false);
     }
+    emberSyncPlayThrough();
+}
+
+// The play-through button uses Prism when Prism is signed in, otherwise MultiMC when it is.
+// Both start the profile with their own sign-in; Ember never touches their tokens.
+void MainWindow::emberSyncPlayThrough()
+{
     const auto prism = ember::prism::detect();
+    if (!prism.ready()) {
+        const auto mmc = ember::launchers::detectMultiMC();
+        if (mmc.ready()) {
+            m_emberShell->setPlayThroughName("MultiMC");
+            m_emberShell->setPrismState(true, mmc.status());
+            return;
+        }
+    }
+    m_emberShell->setPlayThroughName("Prism");
     m_emberShell->setPrismState(prism.ready(), prism.status());
 }
 
@@ -2077,14 +2094,32 @@ void MainWindow::emberPlayWithPrism()
 {
     if (!m_selectedInstance)
         return;
+    emberSyncPlayThrough();
     const auto prism = ember::prism::detect();
-    m_emberShell->setPrismState(prism.ready(), prism.status());
     if (!prism.ready()) {
+        const auto mmc = ember::launchers::detectMultiMC();
+        if (mmc.ready()) {
+            bool copied = false;
+            const QString error = ember::prism::playThrough("MultiMC", mmc.exe, mmc.instancesDir, m_selectedInstance->instanceRoot(),
+                                                            m_selectedInstance->id(), &copied);
+            if (!error.isEmpty()) {
+                CustomMessageBox::selectable(this, tr("Play with MultiMC sign-in"), error, QMessageBox::Warning)->show();
+            } else if (copied) {
+                CustomMessageBox::selectable(this, tr("Play with MultiMC sign-in"),
+                                             tr("Copied \"%1\" into MultiMC and asked MultiMC to start it.\n\nWorlds you make while "
+                                                "playing this way are saved in MultiMC's copy of the profile. If MultiMC doesn't know "
+                                                "this Minecraft version or mod loader yet, it will say so.")
+                                                 .arg(m_selectedInstance->name()),
+                                             QMessageBox::Information)
+                    ->show();
+            }
+            return;
+        }
         CustomMessageBox::selectable(this, tr("Play with Prism sign-in"),
                                      prism.status() + "\n\n" +
-                                         tr("To play the full game this way, install Prism Launcher from prismlauncher.org, sign in "
-                                            "there with the Microsoft account that owns Minecraft, then come back and press Play with "
-                                            "Prism sign-in again. Ember never reads Prism's sign-in; Prism signs in itself."),
+                                         tr("To play the full game this way, install Prism Launcher from prismlauncher.org (or use "
+                                            "MultiMC), sign in there with the Microsoft account that owns Minecraft, then come back "
+                                            "and press this button again. Ember never reads their sign-in; they sign in themselves."),
                                      QMessageBox::Information)
             ->show();
         return;

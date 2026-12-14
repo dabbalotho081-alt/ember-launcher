@@ -34,7 +34,7 @@
  */
 
 #include "AccountList.h"
-#include "ui/ember/PrismBridge.h"
+#include "ui/ember/LauncherAccounts.h"
 #include "AccountData.h"
 #include "tasks/Task.h"
 
@@ -582,14 +582,15 @@ bool AccountList::anyAccountIsValid()
 
 bool AccountList::offlineUnlocked()
 {
-    return anyAccountIsValid() || ember::prism::unlocksOffline();
+    return anyAccountIsValid() || ember::launchers::unlocksOffline();
 }
 
 bool AccountList::ensureEmberPlayer()
 {
     // Only with no accounts at all, so a profile they added or removed on purpose is never touched,
-    // and only while Prism's ownership check passes. Prism's tokens are never read.
-    if (count() != 0 || anyAccountIsValid() || !ember::prism::unlocksOffline())
+    // and only while another launcher on this PC (Prism, the Minecraft Launcher, the Modrinth App,
+    // ATLauncher or MultiMC) lists a Microsoft account with Minecraft. Their tokens are never read.
+    if (count() != 0 || anyAccountIsValid() || !ember::launchers::unlocksOffline())
         return false;
     auto account = MinecraftAccount::createOffline("ember_player");
     if (!account)

@@ -804,6 +804,11 @@ void Shell::setPrismState(bool ready, const QString& note)
     syncActions();
 }
 
+void Shell::setPlayThroughName(const QString& launcher)
+{
+    m_prismBtn->setText(tr("Play with %1 sign-in").arg(launcher));
+}
+
 void Shell::setAccountName(const QString& name)
 {
     m_account->setText("  " + (name.isEmpty() ? tr("Sign in") : name));

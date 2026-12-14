@@ -35,7 +35,7 @@
  */
 
 #include "AccountListPage.h"
-#include "ui/ember/PrismBridge.h"
+#include "ui/ember/LauncherAccounts.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui_AccountListPage.h"
 
@@ -140,13 +140,13 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    const bool viaPrism = !m_accounts->anyAccountIsValid() && ember::prism::unlocksOffline();
+    const bool viaPrism = !m_accounts->anyAccountIsValid() && ember::launchers::unlocksOffline();
     if (!m_accounts->anyAccountIsValid() && !viaPrism) {
         QMessageBox::warning(this, tr("Error"),
                              tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
                                 "<br><br>"
-                                "If you have Prism Launcher, signing in there with the Microsoft account that owns Minecraft "
-                                "also unlocks offline accounts in Ember."));
+                                "Signing in with the Microsoft account that owns Minecraft in Prism Launcher, the Minecraft "
+                                "Launcher, the Modrinth App, ATLauncher or MultiMC on this PC also unlocks offline accounts in Ember."));
         return;
     }
 

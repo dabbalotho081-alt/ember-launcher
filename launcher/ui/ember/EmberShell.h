@@ -82,6 +82,7 @@ class Shell : public QWidget {
     void setAccountName(const QString& name);
     void showPage(int page);
     void setPrismState(bool ready, const QString& note);
+    void setPlayThroughName(const QString& launcher);  // "Prism" or "MultiMC"
     // The menu behind the small Mods button beside PLAY.
     void setModsMenu(QMenu* menu);
     // The Liquid Glass look: frosted panels over a soft coloured backdrop.

@@ -10,6 +10,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QComboBox>
 #include <QMenu>
 #include <QResizeEvent>
@@ -32,6 +33,8 @@
 namespace ember {
 
 static const char* kShellStyle = R"(
+QLineEdit#EmberAddress { background-color: #1c1c1f; border: 1px solid #303036; border-radius: 6px; padding: 0 10px; color: #f4f4f5; }
+QLineEdit#EmberAddress:focus { border-color: #d9622b; }
 QPushButton#EmberAccount::menu-indicator { image: none; width: 0; }
 #EmberShell { background-color: #18181b; }
 #EmberSide { background-color: #131316; border-right: 1px solid #232327; }
@@ -104,6 +107,7 @@ QPushButton#EmberPrism:disabled { color: #6b6b73; }
 
 // Liquid Glass: the same layout, as frosted panels with light edges over a soft coloured backdrop.
 static const char* kGlassStyle = R"(
+QLineEdit#EmberAddress { background-color: rgba(255,255,255,16); border: 1px solid rgba(255,255,255,40); }
 #EmberShell { background: transparent; }
 #EmberSide { background-color: rgba(10,12,16,110); border-right: 1px solid rgba(255,255,255,28); }
 #EmberVersionTag { color: rgba(255,255,255,120); }
@@ -264,6 +268,15 @@ QIcon lineIcon(int kind, const QColor& colour)
                 p.drawLine(QPointF(24 + 12 * qCos(a), 24 + 12 * qSin(a)), QPointF(24 + 16 * qCos(a), 24 + 16 * qSin(a)));
             }
             break;
+        case PeopleIcon:
+            p.drawEllipse(QPointF(18, 17), 6, 6);
+            path.moveTo(7, 38);
+            path.cubicTo(7, 29, 12, 26, 18, 26);
+            path.cubicTo(24, 26, 29, 29, 29, 38);
+            p.drawPath(path);
+            p.drawEllipse(QPointF(32, 15), 5, 5);
+            p.drawArc(QRectF(26, 23, 16, 18), 30 * 16, 120 * 16);
+            break;
         case SparkIcon:
         default:
             path.moveTo(24, 6);
@@ -414,6 +427,7 @@ Shell::Shell(QWidget* instanceView, const ShellActions& actions, const QIcon& lo
     m_hero->setArt(logo.pixmap(512, 512));
     m_stack->addWidget(makeProfilesPage(instanceView));
     m_stack->addWidget(makeAddonsPage());
+    m_stack->addWidget(makeMultiplayerPage());
     showPage(0);
 
     for (QAction* a : { m_actions.launch, m_actions.kill, m_actions.edit, m_actions.folder })
@@ -467,6 +481,7 @@ QWidget* Shell::makeSideBar(const QIcon& logo)
     col->addWidget(navButton(tr("Home"), HomeIcon, 0));
     col->addWidget(navButton(tr("Profiles"), GridIcon, 1));
     col->addWidget(navButton(tr("Add-ons"), PuzzleIcon, 2));
+    col->addWidget(navButton(tr("Multiplayer"), PeopleIcon, 3));
     col->addStretch();
 
     if (m_actions.skins) {
@@ -761,6 +776,81 @@ QWidget* Shell::makeAddonsPage()
     grid->addLayout(r1);
     grid->addLayout(r2);
     col->addLayout(grid);
+    col->addStretch();
+    return page;
+}
+
+// Multiplayer: join a friend's world by its address, and how to host one with the e4mc mod.
+// Friends and chat need an online service of Ember's own, which isn't set up yet.
+QWidget* Shell::makeMultiplayerPage()
+{
+    auto page = new QWidget;
+    auto col = new QVBoxLayout(page);
+    col->setContentsMargins(26, 24, 26, 20);
+    col->setSpacing(10);
+    auto title = new QLabel(tr("Multiplayer"));
+    title->setObjectName("EmberPageTitle");
+    auto hint = new QLabel(tr("Play in a friend's world, or let friends into yours. Uses the profile you have selected, "
+                              "with your Microsoft account or an offline account. Demo mode can't join."));
+    hint->setObjectName("EmberPageHint");
+    hint->setWordWrap(true);
+    col->addWidget(title);
+    col->addWidget(hint);
+    col->addSpacing(10);
+
+    auto joinTitle = new QLabel(tr("Join a friend's world"));
+    joinTitle->setObjectName("EmberSection");
+    col->addWidget(joinTitle);
+    auto joinRow = new QHBoxLayout;
+    joinRow->setSpacing(8);
+    auto address = new QLineEdit;
+    address->setObjectName("EmberAddress");
+    address->setPlaceholderText(tr("The world address your friend sent you"));
+    address->setFixedHeight(40);
+    auto join = new QPushButton(lineIcon(PlayIcon, Qt::white), " " + tr("Join"));
+    join->setObjectName("EmberPlay");
+    join->setFixedHeight(40);
+    join->setMinimumWidth(110);
+    join->setCursor(Qt::PointingHandCursor);
+    auto doJoin = [this, address] {
+        const QString a = address->text().trimmed();
+        if (!a.isEmpty())
+            emit joinWorldRequested(a);
+    };
+    connect(join, &QPushButton::clicked, this, doJoin);
+    connect(address, &QLineEdit::returnPressed, this, doJoin);
+    joinRow->addWidget(address, 1);
+    joinRow->addWidget(join);
+    col->addLayout(joinRow);
+    col->addSpacing(16);
+
+    auto hostTitle = new QLabel(tr("Let friends into your world"));
+    hostTitle->setObjectName("EmberSection");
+    col->addWidget(hostTitle);
+    auto steps = new QLabel(tr("1. Add the free e4mc mod to this profile: Get mods, then search for e4mc.\n"
+                               "2. In the game, open your world, press Esc, choose Open to LAN, then Start LAN World.\n"
+                               "3. e4mc puts a public address in the chat. Click it to copy it and send it to your friend.\n"
+                               "Worlds opened by a Microsoft account check each player's sign-in, so friends join with their "
+                               "Microsoft account too."));
+    steps->setObjectName("EmberPageHint");
+    steps->setWordWrap(true);
+    col->addWidget(steps);
+    auto getMods = ghost(tr("Get mods..."), PuzzleIcon);
+    connect(getMods, &QPushButton::clicked, this, &Shell::getModsRequested);
+    auto modsRow = new QHBoxLayout;
+    modsRow->addWidget(getMods);
+    modsRow->addStretch();
+    col->addLayout(modsRow);
+    col->addSpacing(16);
+
+    auto friendsTitle = new QLabel(tr("Friends and chat"));
+    friendsTitle->setObjectName("EmberSection");
+    col->addWidget(friendsTitle);
+    auto friends = new QLabel(tr("A friends list with chat and one-click joining is planned. It needs Ember's own small online "
+                                 "service, which isn't running yet."));
+    friends->setObjectName("EmberPageHint");
+    friends->setWordWrap(true);
+    col->addWidget(friends);
     col->addStretch();
     return page;
 }

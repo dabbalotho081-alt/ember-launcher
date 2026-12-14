@@ -65,6 +65,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QProgressDialog>
 #include <QShortcut>
 #include <QStatusBar>
@@ -125,6 +126,7 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "minecraft/WorldList.h"
+#include "minecraft/launch/MinecraftTarget.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/ResourcePackFolderModel.h"
 #include "minecraft/mod/ShaderPackFolderModel.h"
@@ -376,6 +378,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
                 APPLICATION->showInstanceWindow(m_selectedInstance, page);
         });
         connect(m_emberShell, &ember::Shell::playWithPrismRequested, this, &MainWindow::emberPlayWithPrism);
+        connect(m_emberShell, &ember::Shell::joinWorldRequested, this, &MainWindow::emberJoinWorld);
+        connect(m_emberShell, &ember::Shell::getModsRequested, this, &MainWindow::emberGetMods);
 
         // The small Mods button beside PLAY
         auto modsMenu = new QMenu(this);
@@ -1825,6 +1829,39 @@ void MainWindow::instanceActivated(QModelIndex index)
         return;
     }
     APPLICATION->launch(inst);
+}
+
+// Multiplayer page: start the selected profile and join a friend's world at the given address.
+// Only for a Microsoft account that owns Minecraft, or an offline account after that check passed.
+// Demo mode never joins.
+void MainWindow::emberJoinWorld(const QString& address)
+{
+    if (!m_selectedInstance) {
+        QMessageBox::information(this, tr("Join a friend's world"), tr("Pick a profile first."));
+        return;
+    }
+    if (m_selectedInstance->isRunning()) {
+        QMessageBox::information(this, tr("Join a friend's world"), tr("This profile is already running. Close the game first."));
+        return;
+    }
+    auto accounts = APPLICATION->accounts();
+    auto account = accounts->defaultAccount();
+    const bool owns = account && account->ownsMinecraft();
+    const bool offline = account && account->accountType() == AccountType::Offline && accounts->offlineUnlocked();
+    if (!owns && !offline) {
+        QMessageBox::information(this, tr("Join a friend's world"),
+                                 tr("Multiplayer needs a Microsoft account that owns Minecraft, or an offline account on a PC "
+                                    "where such an account has signed in. Demo mode can't join worlds.\n\n"
+                                    "Pick or add an account with the button at the top right."));
+        return;
+    }
+    const QString target = address.trimmed();
+    if (target.contains(QRegularExpression("\\s"))) {
+        QMessageBox::information(this, tr("Join a friend's world"), tr("That address has spaces in it. Copy it again from your friend's message."));
+        return;
+    }
+    APPLICATION->launch(m_selectedInstance, LaunchMode::Normal, std::make_shared<MinecraftTarget>(MinecraftTarget::parse(target, false)),
+                        account);
 }
 
 void MainWindow::on_actionLaunchInstance_triggered()

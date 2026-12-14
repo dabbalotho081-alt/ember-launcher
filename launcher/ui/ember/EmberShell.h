@@ -93,6 +93,8 @@ class Shell : public QWidget {
     void resizeEvent(QResizeEvent*) override;
 
    signals:
+    void joinWorldRequested(const QString& address);
+    void getModsRequested();
     void profileChosen(const QString& id);
     void instancePageRequested(const QString& page);  // "mods", "resourcepacks", "shaderpacks"
     void playWithPrismRequested();
@@ -102,6 +104,7 @@ class Shell : public QWidget {
     QWidget* makeHome();
     QWidget* makeProfilesPage(QWidget* instanceView);
     QWidget* makeAddonsPage();
+    QWidget* makeMultiplayerPage();
     QPushButton* navButton(const QString& text, int iconKind, int page);
     void rebuildCards();
     void syncActions();
@@ -135,6 +138,6 @@ class Shell : public QWidget {
 
 // Ember's own line icons, drawn in code.
 QIcon lineIcon(int kind, const QColor& colour);
-enum IconKind { HomeIcon, GridIcon, PuzzleIcon, GearIcon, UserIcon, ShirtIcon, PlayIcon, StopIcon, PenIcon, FolderIcon, PlusIcon, BrushIcon, SparkIcon, SunIcon };
+enum IconKind { HomeIcon, GridIcon, PuzzleIcon, GearIcon, UserIcon, ShirtIcon, PlayIcon, StopIcon, PenIcon, FolderIcon, PlusIcon, BrushIcon, SparkIcon, SunIcon, PeopleIcon };
 
 }  // namespace ember

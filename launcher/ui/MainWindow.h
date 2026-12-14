@@ -273,6 +273,7 @@ class MainWindow : public QMainWindow {
     void emberApplyLook();
     void emberSignIn();
     void emberAddOffline();
+    void emberJoinWorld(const QString& address);
     void emberSyncPlayThrough();
     QString m_currentInstIcon;
 

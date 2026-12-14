@@ -43,6 +43,16 @@ public final class EmberConfig {
     public int minimapSize = 1;
     public boolean minimapWaypoints = true;
     public boolean pauseMenuButton = true;
+    public boolean showCombo = true;
+    public boolean showReach = true;
+    public boolean showPlayTime = false;
+    public boolean showFood = false;
+    public boolean showLight = false;
+    /** Arrow count while holding a bow or crossbow. */
+    public boolean showArrows = true;
+    public boolean showTotems = true;
+    /** A warning above the hotbar when a piece of armor is almost broken. */
+    public boolean armorWarning = true;
     /** Max brightness is on; savedGamma is the brightness to go back to. */
     public boolean brightMode = false;
     public double savedGamma = 0.5;

@@ -6,6 +6,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.item.ItemStack;
 
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -63,6 +67,12 @@ final class EmberHud {
         if (cfg.showCps) {
             y = line(g, font, cfg, y, "CPS", LEFT.cps() + " | " + RIGHT.cps());
         }
+        if (cfg.showCombo) {
+            y = line(g, font, cfg, y, "Combo", Combat.combo());
+        }
+        if (cfg.showReach) {
+            y = line(g, font, cfg, y, "Reach", Combat.reach());
+        }
         if (cfg.showPing) {
             y = line(g, font, cfg, y, "Ping", ping(mc, player));
         }
@@ -81,6 +91,18 @@ final class EmberHud {
         }
         if (cfg.showClock) {
             y = line(g, font, cfg, y, "Time", LocalTime.now().format(cfg.clock24h ? CLOCK_24 : CLOCK_12));
+        }
+        if (cfg.showPlayTime) {
+            y = line(g, font, cfg, y, "Played", playTime());
+        }
+        if (cfg.showFood) {
+            var food = player.getFoodData();
+            y = line(g, font, cfg, y, "Food", food.getFoodLevel() + " ("
+                    + String.format(Locale.ROOT, "%.1f", food.getSaturationLevel()) + " saturation)");
+        }
+        if (cfg.showLight && mc.level != null) {
+            int light = mc.level.getBrightness(LightLayer.BLOCK, player.blockPosition());
+            y = line(g, font, cfg, y, "Light", light + (light == 0 ? " (mobs can spawn)" : ""));
         }
         if (cfg.showMemory) {
             Runtime rt = Runtime.getRuntime();
@@ -111,11 +133,66 @@ final class EmberHud {
             potions(g, font, cfg, player, screenW, ry);
         }
 
-        // Bottom right: armor and held item.
-        if (cfg.showArmor) {
+        // Bottom right: armor and held item, arrows and totems.
+        if (cfg.showArmor || cfg.showArrows || cfg.showTotems) {
             armor(g, font, cfg, player, screenW, screenH);
         }
+        if (cfg.armorWarning) {
+            armorWarning(g, font, player, screenW, screenH);
+        }
     }
+
+    private static long sessionStart;
+
+    private static String playTime() {
+        long secs = sessionStart == 0 ? 0 : (System.currentTimeMillis() - sessionStart) / 1000;
+        return secs >= 3600
+                ? String.format(Locale.ROOT, "%d:%02d:%02d", secs / 3600, secs / 60 % 60, secs % 60)
+                : String.format(Locale.ROOT, "%d:%02d", secs / 60, secs % 60);
+    }
+
+    /** How many of these items are anywhere in your inventory, hands and armor included. */
+    private static int count(LocalPlayer player, Item... items) {
+        Inventory inv = player.getInventory();
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            for (Item item : items) {
+                if (s.is(item)) {
+                    n += s.getCount();
+                    break;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static boolean holding(LocalPlayer player, Item item) {
+        return player.getMainHandItem().is(item) || player.getOffhandItem().is(item);
+    }
+
+    /** "Your boots are about to break" above the hotbar when any armor piece is at 10% or less. */
+    private static void armorWarning(GuiGraphicsExtractor g, Font font, LocalPlayer player, int screenW, int screenH) {
+        for (int i = 0; i < ARMOR.length; i++) {
+            ItemStack stack = player.getItemBySlot(ARMOR[i]);
+            if (stack.isEmpty() || !stack.isDamageableItem() || stack.getMaxDamage() <= 0) {
+                continue;
+            }
+            int left = stack.getMaxDamage() - stack.getDamageValue();
+            if (left * 10 > stack.getMaxDamage()) {
+                continue;
+            }
+            // Blinks twice a second so it catches your eye.
+            if ((System.currentTimeMillis() / 500) % 2 == 0) {
+                String text = "Your " + ARMOR_WARNING_NAME[i] + " " + (i <= 1 ? "is" : "are")
+                        + " about to break (" + left + " left)";
+                g.text(font, text, screenW / 2 - font.width(text) / 2, screenH - 72, 0xFFF25C54, true);
+            }
+            return;
+        }
+    }
+
+    private static final String[] ARMOR_WARNING_NAME = {"helmet", "chestplate", "leggings", "boots"};
 
     static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
             .getModContainer("emberclient")
@@ -134,7 +211,11 @@ final class EmberHud {
         LocalPlayer p = mc.player;
         if (p == null) {
             lastX = Double.NaN;
+            sessionStart = 0;
             return;
+        }
+        if (sessionStart == 0) {
+            sessionStart = System.currentTimeMillis();
         }
         if (!Double.isNaN(lastX)) {
             double now = Math.hypot(p.getX() - lastX, p.getZ() - lastZ) * 20.0;
@@ -279,11 +360,36 @@ final class EmberHud {
     private static void armor(GuiGraphicsExtractor g, Font font, EmberConfig cfg, LocalPlayer player,
                               int screenW, int screenH) {
         int h = font.lineHeight + 3;
-        int y = screenH - MARGIN - h * 5;
-        for (int i = 0; i < ARMOR.length; i++) {
-            y = armorLine(g, font, cfg, ARMOR_LABEL[i], player.getItemBySlot(ARMOR[i]), screenW, y);
+        boolean bow = holding(player, Items.BOW) || holding(player, Items.CROSSBOW);
+        int arrows = cfg.showArrows && bow ? count(player, Items.ARROW, Items.SPECTRAL_ARROW, Items.TIPPED_ARROW) : -1;
+        int totems = cfg.showTotems ? count(player, Items.TOTEM_OF_UNDYING) : 0;
+        int lines = (cfg.showArmor ? 5 : 0) + (arrows >= 0 ? 1 : 0) + (totems > 0 ? 1 : 0);
+        int y = screenH - MARGIN - h * lines;
+        if (cfg.showArmor) {
+            for (int i = 0; i < ARMOR.length; i++) {
+                y = armorLine(g, font, cfg, ARMOR_LABEL[i], player.getItemBySlot(ARMOR[i]), screenW, y);
+            }
+            y = armorLine(g, font, cfg, "Hand", player.getMainHandItem(), screenW, y);
         }
-        armorLine(g, font, cfg, "Hand", player.getMainHandItem(), screenW, y);
+        if (arrows >= 0) {
+            y = textLine(g, font, cfg, "Arrows", String.valueOf(arrows), arrows == 0 ? 0xFFF25C54 : cfg.textColor, screenW, y);
+        }
+        if (totems > 0) {
+            textLine(g, font, cfg, "Totems", String.valueOf(totems), 0xFFFFD24D, screenW, y);
+        }
+    }
+
+    private static int textLine(GuiGraphicsExtractor g, Font font, EmberConfig cfg, String label, String value, int color,
+                                int screenW, int y) {
+        String head = label + ": ";
+        int w = font.width(head) + font.width(value);
+        int x = screenW - MARGIN - w;
+        if (cfg.showBackground) {
+            g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
+        }
+        g.text(font, head, x, y, cfg.accentColor, true);
+        g.text(font, value, x + font.width(head), y, color, true);
+        return y + font.lineHeight + 3;
     }
 
     private static int armorLine(GuiGraphicsExtractor g, Font font, EmberConfig cfg, String label, ItemStack stack,

@@ -37,6 +37,7 @@ public final class EmberClient implements ClientModInitializer {
     public void onInitializeClient() {
         EmberConfig.load();
         Hosting.init();
+        Combat.init();
 
         KeyMapping.Category category = KeyMapping.Category.register(id("main"));
         settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -65,6 +66,7 @@ public final class EmberClient implements ClientModInitializer {
                 }
             }
             OfflineSkin.tick(client);
+            Combat.tick(client);
             Waypoints.tick(client);
             Minimap.tick(client);
             EmberHud.tick(client);

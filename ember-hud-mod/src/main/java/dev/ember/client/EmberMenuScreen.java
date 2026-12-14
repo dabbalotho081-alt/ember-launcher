@@ -151,6 +151,9 @@ public final class EmberMenuScreen extends Screen {
                 l.add(line(toggle("Potion effects", () -> c.showPotions, v -> c.showPotions = v)));
                 l.add(line(toggle("Coordinates", () -> c.showCoords, v -> c.showCoords = v)));
                 l.add(line(toggle("Facing", () -> c.showFacing, v -> c.showFacing = v)));
+                l.add(line(toggle("Arrow count (with a bow)", () -> c.showArrows, v -> c.showArrows = v)));
+                l.add(line(toggle("Totem count", () -> c.showTotems, v -> c.showTotems = v)));
+                l.add(line(toggle("Armor about to break warning", () -> c.armorWarning, v -> c.armorWarning = v)));
             }
             case INFO -> {
                 l.add(line(toggle("Ping", () -> c.showPing, v -> c.showPing = v)));
@@ -159,6 +162,9 @@ public final class EmberMenuScreen extends Screen {
                 l.add(new Line(toggle("Clock", () -> c.showClock, v -> c.showClock = v),
                         cycle("Format", new String[]{"24 hour", "12 hour"}, () -> c.clock24h ? 0 : 1,
                                 i -> c.clock24h = i == 0)));
+                l.add(line(toggle("Play time", () -> c.showPlayTime, v -> c.showPlayTime = v)));
+                l.add(line(toggle("Food and saturation", () -> c.showFood, v -> c.showFood = v)));
+                l.add(line(toggle("Light level", () -> c.showLight, v -> c.showLight = v)));
                 l.add(line(toggle("Memory use", () -> c.showMemory, v -> c.showMemory = v)));
                 l.add(line(toggle("Server address", () -> c.showServer, v -> c.showServer = v)));
             }
@@ -177,6 +183,8 @@ public final class EmberMenuScreen extends Screen {
             case PVP -> {
                 Minecraft mc = Minecraft.getInstance();
                 Options o = mc.options;
+                l.add(line(toggle("Combo counter", () -> c.showCombo, v -> c.showCombo = v)));
+                l.add(line(toggle("Reach display", () -> c.showReach, v -> c.showReach = v)));
                 l.add(new Line(toggle("Zoom (hold C)", () -> c.zoomEnabled, v -> c.zoomEnabled = v),
                         cycle("Strength", new String[]{"2x", "4x", "6x", "8x"},
                                 () -> Math.max(0, c.zoomFactor / 2 - 1), i -> c.zoomFactor = (i + 1) * 2)));

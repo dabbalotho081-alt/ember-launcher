@@ -16,4 +16,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Newest mods and the Fabric Loader they need
-        run: python3 -I tools/ember/mod_report.py midnightlib:26.2 midnightlib:26.4
+        run: python3 -I tools/ember/mod_report.py c2me-fabric:26.2 scalablelux:26.2 modernfix:26.2 moreculling:26.2 fastquit:26.2 debugify:26.2 iris:26.2 appleskin:26.2 mouse-tweaks:26.2 memoryleakfix:26.2 noisium:26.2 lambdynamiclights:26.2 zoomify:26.2 yacl:26.2 language-reload:26.2 cloth-config:26.2 fabric-language-kotlin:26.2 betterf3:26.2 enhancedblockentities:26.2 clumps:26.2

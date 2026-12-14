@@ -43,6 +43,25 @@ MODS_26_2 = [
     m("SobovMmh/versions/zyx5hXCv/blend-frames-fabric-26.2-1.7.2.jar", 45126, "ffa7c59db9d5dc449c101ea8e3073a618c824f84b80557659d9a79ccc0fc8a08d50efbd211a122b4b6f3d7fd5310f7ed95bb249b45371c4690d3fccbd1f0b680"),
     # Small client-side render and tick optimizations.
     m("g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar", 75769, "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"),
+    # Faster lighting engine (the successor to Starlight): chunks light up and load quicker.
+    m("Ps1zyz6x/versions/FuGn0NlI/ScalableLux-0.2.1%2Bfabric.2b08348-all.jar", 183405, "46cc3df58ad2723fb7f925da0e380e22481e15ceb0e61fbd7947f48d2902e7a67ae4d2d22df4faab4e3140ccf79aa9f59d91ec9959bd6e2afbf0fb90970a02fc"),
+    # Cloth Config: the settings library FastQuit and BetterF3 need.
+    m("9s6osm5g/versions/22sdCgYy/cloth-config-26.2.171.jar", 1136028, "b6c9b7dcf5775887d8416c7741372967a48bbad526ededd147e1814153893f8d9265d451023f543540719b6768a8c9d5ffba57abaccffb6fa12832a9bc5f9eb3"),
+    # Leaving a world is instant: it saves in the background while you're back at the title screen.
+    m("x1hIzbuY/versions/ZZ5dfboC/fastquit-3.1.5%2Bmc26.2.jar", 63310, "cb6e3547e3fd3c6df75cfa8bf948ded35e4ed7ccb81c401184c4f02c4b0694a141c673b238605e8719b4b48d2ba90616a3b921344cde2d68b58da3e33edca477"),
+    # Fixes dozens of known game bugs (stuck keys, visual glitches and more).
+    m("QwxR6Gcd/versions/p9lCmVmH/debugify-26.2.0.1.jar", 371602, "83ab90cdabee7e9994a8ef80be9ede971a8508157f176a61b5e13b34cb38d68f8d3f245946822bffcd32c064257da59ced8a438ed5f681ec9721255b7f4f434d"),
+    # Shows how much a food fills you up, and your hidden saturation.
+    m("EsAfCjCV/versions/uo5bAN1Y/appleskin-fabric-mc26.2-3.0.10.jar", 181627, "ddf31d8fe239f66760632606221a9ea55d31907a9f7f8667331929cad348457ec2199cb90d410ee1a06e36bafc01a3bf152a06fd3c9b9e46f50841240875832b"),
+    # Faster inventory handling: drag and scroll to move stacks.
+    m("aC3cM3Vq/versions/jOiTBIaB/MouseTweaks-fabric-mc26.2-2.31.jar", 75872, "bc77723465dc4aef7a3a8fa2fea3641df1e6ba7cc8a2d86cd2659ef65ca661f6a763d3997fdaed1f8ff6c78a4c6061f8074160ca3162a29021735779a6c55e46"),
+    # Joins nearby XP orbs into one, so big farms and fights draw far fewer entities.
+    m("Wnxd13zP/versions/dEMopoOJ/Clumps-fabric-26.2-26.2.1.jar", 19950, "a57044f0c9a07b19cd38b85528fd6b3958600c3ed1568d8a7ce32a7a473570362861ef433be4f23b02a43c05d658e9a5a71f9218fbdb963ae76a1714a0439fbe"),
+    # A cleaner, easier to read F3 debug screen.
+    m("8shC1gFX/versions/TVXtAI9s/BetterF3-19.0.1-Fabric-26.2.jar", 719166, "10bd5bab69c86a267722c134f5e3fcbd681d523cb49ec77f7f42bc60fb98b68638309fc002cbf54cc2c566127e31c19aaa6db92d657312cac8263496d56874d3"),
+    # Iris: shader support that works with Sodium. Shaders start off; the launcher's Shaders window
+    # downloads a pack from Modrinth when you pick one and turns it on.
+    m("YL57xq9U/versions/gxZWWnKH/iris-fabric-1.11.4%2Bmc26.2.jar", 2821616, "dee955580976aebc92373f5c2d88398ad1019b043c6254a41fe7ab8a6ca3a5ff29d58df2b22ec43a31198beb769e814658eef06fbf980066a2e2c216eeafd32a"),
 ]
 
 MODS_26_4 = [
@@ -98,24 +117,29 @@ ao:2
 useVbo:true
 """
 
+# Mod settings the seed writes for the 26.2 Max profile. Iris starts with shaders off.
+CONFIGS_26_2 = {
+    "iris.properties": "enableShaders=false\n",
+}
+
 # Fabric Loader for every Fabric profile. Sodium Extra, Blend Frames and Lithium for 26.4 need 0.20.1 or later.
 # The launcher moves existing profiles up to this version too (see Application.cpp, EmberFabricLoader).
 FABRIC_LOADER = "0.20.1"
 
 PROFILES = [
-    # folder, display name, components, mods, extra jars, options, max MB, min MB, JVM args
+    # folder, display name, components, mods, extra jars, options, max MB, min MB, JVM args, config files
     ("Ember-26.2-Max", "Ember 26.2 (Max)",
      [("net.minecraft", "26.2"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_26_2, [HUD_JAR], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC"),
+     MODS_26_2, [HUD_JAR], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-26.4", "Ember 26.4",
      [("net.minecraft", "26.4"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC"),
+     MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", {}),
     ("Ember-1.21.11", "Ember 1.21.11",
      [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational"),
+     MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", {}),
     ("Ember-1.8.9-PvP", "Ember 1.8.9 PvP",
      [("net.minecraft", "1.8.9"), ("net.minecraftforge", "11.15.1.2318")],
-     MODS_1_8_9, [], OPTIONS_1_8_9, 3072, 1024, "-XX:+UseG1GC"),
+     MODS_1_8_9, [], OPTIONS_1_8_9, 3072, 1024, "-XX:+UseG1GC", {}),
 ]
 
 def fetch(url, size, sha512):
@@ -133,7 +157,7 @@ def write(path, text_or_bytes):
         f.write(text_or_bytes)
 
 cache = {}
-for folder, name, comps, mods, extras, options, maxmem, minmem, jvm in PROFILES:
+for folder, name, comps, mods, extras, options, maxmem, minmem, jvm, configs in PROFILES:
     inst = os.path.join(OUT, "instances", folder)
     write(os.path.join(inst, "instance.cfg"), "\n".join([
         "InstanceType=OneSix",
@@ -151,6 +175,8 @@ for folder, name, comps, mods, extras, options, maxmem, minmem, jvm in PROFILES:
         "formatVersion": 1,
     }, indent=4) + "\n")
     write(os.path.join(inst, "minecraft", "options.txt"), options)
+    for cfgname, text in configs.items():
+        write(os.path.join(inst, "minecraft", "config", cfgname), text)
     for url, size, sha512 in mods:
         if url not in cache:
             cache[url] = fetch(url, size, sha512)

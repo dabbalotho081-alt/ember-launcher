@@ -225,6 +225,27 @@ public final class EmberMenuScreen extends Screen {
             }
             case VIDEO -> {
                 l.add(line(new Cell(() -> "Graphics: " + GpuInfo.name(), () -> {}, false)));
+                l.add(new Line(action("Run FPS benchmark (30 s)", () -> {
+                    EmberConfig.save();
+                    Benchmark.start(this.minecraft);
+                }), new Cell(() -> Benchmark.lastResult().isEmpty() ? "No result yet" : "Last: " + Benchmark.lastResult(),
+                        () -> {}, false)));
+                if (ShaderLink.available()) {
+                    for (ModSettings.Entry e : ModSettings.all()) {
+                        if (e.id().equals("iris") && e.hasSettings()) {
+                            l.add(new Line(action("Shaders...", () -> {
+                                EmberConfig.save();
+                                Screen s = ModSettings.open(e, this);
+                                if (s != null) {
+                                    this.minecraft.gui.setScreen(s);
+                                }
+                            }), new Cell(() -> ShaderLink.inUse() ? "Shaders: ON" : "Shaders: OFF", () -> {}, false)));
+                        }
+                    }
+                    if (ShaderLink.pausedOthers()) {
+                        l.add(line(new Cell(() -> "FSR and frame generation pause while shaders are on", () -> {}, false)));
+                    }
+                }
                 if (!GpuInfo.estimate().isEmpty()) {
                     l.add(line(new Cell(GpuInfo::estimate, () -> {}, false)));
                 }

@@ -122,6 +122,8 @@
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/ember/OfflineSkinDialog.h"
 #include "ui/ember/LosslessScaling.h"
+#include "ui/ember/OptimizeDialog.h"
+#include "ui/ember/ShadersDialog.h"
 #include "ui/ember/EmberUpdater.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
@@ -369,6 +371,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         more->addMenu(ui->helpMenu);
         more->addSeparator();
         // Lossless Scaling is a separate paid app; Ember only sets up its profile and starts it with the game.
+        connect(more->addAction(tr("Optimize for my PC...")), &QAction::triggered, this, [this] { ember::optimize::showDialog(this); });
+        connect(more->addAction(tr("Shaders...")), &QAction::triggered, this, [this] { ember::shaders::showDialog(this); });
         connect(more->addAction(tr("Lossless Scaling...")), &QAction::triggered, this, [this] { ember::lossless::showSettings(this); });
         more->addSeparator();
         connect(more->addAction(tr("Check for updates")), &QAction::triggered, this, [this] { ember::updater::check(this, true); });

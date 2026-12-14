@@ -1,6 +1,7 @@
 package dev.ember.client.mixin;
 
 import dev.ember.client.AntiLag;
+import dev.ember.client.Benchmark;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,6 +17,7 @@ public abstract class FrameLatencyMixin {
     @Inject(method = "runTick", at = @At("HEAD"), require = 0)
     private void emberclient$frameStart(boolean advanceGameTime, CallbackInfo ci) {
         AntiLag.frameStart();
+        Benchmark.onFrame();
     }
 
     @Inject(method = "runTick", at = @At("RETURN"), require = 0)

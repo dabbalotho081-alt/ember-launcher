@@ -72,6 +72,18 @@ final class FrameGen {
         }
     }
 
+    /** Puts a mode back for this session only (not saved). */
+    static void setModeForSession(int i) {
+        if (!available()) {
+            return;
+        }
+        try {
+            setField("mode", mode(MODES[Math.floorMod(i, MODES.length)]));
+        } catch (Throwable t) {
+            EmberClient.LOGGER.warn("Couldn't restore frame generation", t);
+        }
+    }
+
     static int modeIndex() {
         try {
             Object m = field("mode").get(null);

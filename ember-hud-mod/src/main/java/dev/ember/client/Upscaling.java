@@ -97,6 +97,15 @@ final class Upscaling {
         }
     }
 
+    /** On or off for this session only (not saved), while shaders are in use. */
+    static void setEnabledForSession(boolean on) {
+        try {
+            call("setEnableUpscale", on);
+        } catch (Throwable t) {
+            EmberClient.LOGGER.warn("Couldn't switch FSR for this session", t);
+        }
+    }
+
     /** Current quality as a percentage of screen resolution. */
     static int quality() {
         try {

@@ -58,6 +58,7 @@ final class EmberHud {
 
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
+        Benchmark.render(g, font, screenW);
 
         // Top left: information lines, then keystrokes.
         int y = MARGIN;

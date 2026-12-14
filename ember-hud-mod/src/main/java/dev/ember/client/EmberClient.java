@@ -36,6 +36,7 @@ public final class EmberClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EmberConfig.load();
+        Optimize.prepare(EmberConfig.get());
         Hosting.init();
         Combat.init();
 
@@ -70,7 +71,9 @@ public final class EmberClient implements ClientModInitializer {
             Combat.tick(client);
             Upscaling.firstRun(EmberConfig.get());
             FrameGen.firstRun(EmberConfig.get());
+            Optimize.tick(EmberConfig.get());
             LosslessLink.tick(client);
+            ShaderLink.tick(client);
             Waypoints.tick(client);
             Minimap.tick(client);
             EmberHud.tick(client);

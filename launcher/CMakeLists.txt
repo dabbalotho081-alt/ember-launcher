@@ -873,6 +873,12 @@ SET(LAUNCHER_SOURCES
     ui/ember/EmberUpdater.h
     ui/ember/SkinCreatorDialog.cpp
     ui/ember/SkinCreatorDialog.h
+    ui/ember/OptimizeDialog.cpp
+    ui/ember/OptimizeDialog.h
+    ui/ember/CrashHelper.cpp
+    ui/ember/CrashHelper.h
+    ui/ember/ShadersDialog.cpp
+    ui/ember/ShadersDialog.h
     ui/ember/OfflineSkinDialog.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h

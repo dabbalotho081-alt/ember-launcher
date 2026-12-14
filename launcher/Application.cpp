@@ -41,6 +41,10 @@
  */
 
 #include "Application.h"
+#include <QRegularExpression>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QSaveFile>
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
@@ -659,6 +663,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("EmberFriendsServer", QString());
         m_settings->registerSetting("EmberAutoMemory", true);
         m_settings->registerSetting("EmberAutoMemoryMigrated", false);
+        m_settings->registerSetting("EmberTellFriendsWhenHosting", true);
+        m_settings->registerSetting("EmberOfflineJoin", false);
+        m_settings->registerSetting("EmberOfflineJoinNames", QString());
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1588,6 +1595,27 @@ bool Application::openJsonEditor(const QString& filename)
     return DesktopServices::run(m_settings->get("JsonEditor").toString(), { file });
 }
 
+// Ember: hosting options for the Ember Client mod, in the profile's config folder.
+// "Let offline accounts join" is only written as on for an account that passed the ownership check.
+void Application::emberWriteHostingConfig(MinecraftInstance* instance, MinecraftAccountPtr account)
+{
+    QStringList names;
+    for (const auto& n : m_settings->get("EmberOfflineJoinNames").toString().split(QRegularExpression("[\\s,;]+"), Qt::SkipEmptyParts))
+        if (QRegularExpression("^[A-Za-z0-9_]{3,16}$").match(n).hasMatch())
+            names << n;
+    const bool owner = account && (account->ownsMinecraft() || (account->accountType() == AccountType::Offline && m_accounts->offlineUnlocked()));
+    const bool on = m_settings->get("EmberOfflineJoin").toBool() && owner && !names.isEmpty();
+    QJsonObject o{ { "letOfflineJoin", on }, { "allowed", QJsonArray::fromStringList(on ? names : QStringList()) } };
+    const QString dir = FS::PathCombine(instance->gameRoot(), "config");
+    if (!FS::ensureFolderPathExists(dir))
+        return;
+    QSaveFile f(FS::PathCombine(dir, "ember-hosting.json"));
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(o).toJson());
+        f.commit();
+    }
+}
+
 bool Application::launch(MinecraftInstance* instance,
                          LaunchMode mode,
                          MinecraftTarget::Ptr targetToJoin,
@@ -1608,6 +1636,7 @@ bool Application::launch(MinecraftInstance* instance,
         controller->setLaunchMode(mode);
         controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
         controller->setTargetToJoin(std::move(targetToJoin));
+        auto hostAccount = accountToUse ? accountToUse : m_accounts->defaultAccount();
         controller->setAccountToUse(std::move(accountToUse));
         controller->setOfflineName(offlineName);
         if (instance->window() != nullptr) {
@@ -1616,6 +1645,7 @@ bool Application::launch(MinecraftInstance* instance,
             controller->setParentWidget(m_mainWindow);
         }
         connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
+        emberWriteHostingConfig(instance, hostAccount);
         addRunningInstance();
         QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
         return true;

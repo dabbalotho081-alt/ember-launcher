@@ -233,6 +233,8 @@ export class Hub extends DurableObject {
           return this.unblock(me, body);
         case "POST /v1/messages":
           return this.message(me, body);
+        case "POST /v1/messages/all":
+          return this.messageAll(me, body);
         case "POST /v1/logout":
           return await this.logout(request);
         case "POST /v1/account/delete":
@@ -459,6 +461,26 @@ export class Hub extends DurableObject {
   }
 
   // ---- chat ----------------------------------------------------------------
+
+  // "I'm hosting": the same world invite to every friend at once.
+  messageAll(me, body) {
+    this.limit("all:" + me.id, 6, 3600_000);
+    const invite = str(body.invite, 260);
+    if (!invite || !ADDRESS_RE.test(invite.trim())) throw new ApiError("bad_address");
+    const text = body.text === undefined ? "" : str(body.text, MAX_TEXT);
+    if (text === null) throw new ApiError("too_long");
+    const friends = this.all(
+      "SELECT CASE WHEN a = ?1 THEN b ELSE a END AS id FROM friends WHERE a = ?1 OR b = ?1", me.id);
+    const now = Date.now();
+    let sent = 0;
+    for (const f of friends) {
+      if (this.blockedEitherWay(me.id, f.id)) continue;
+      this.sql.exec("INSERT INTO messages (from_id, to_id, text, invite, created) VALUES (?, ?, ?, ?, ?)",
+        me.id, f.id, text.trim(), invite.trim(), now);
+      sent++;
+    }
+    return json({ ok: true, sent });
+  }
 
   message(me, body) {
     this.limit("msg:" + me.id, 30, 60_000);

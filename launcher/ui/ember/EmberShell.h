@@ -21,6 +21,8 @@ class QVBoxLayout;
 
 class QMenu;
 class QComboBox;
+class QCheckBox;
+class QLineEdit;
 
 namespace ember {
 
@@ -84,6 +86,7 @@ class Shell : public QWidget {
     void showPage(int page);
     void setPrismState(bool ready, const QString& note);
     void setFriendsBadge(int unread);
+    void setHostingOptions(bool tellFriends, bool offlineJoin, const QString& names);
     void setPlayThroughName(const QString& launcher);  // "Prism" or "MultiMC"
     // The menu behind the small Mods button beside PLAY.
     void setModsMenu(QMenu* menu);
@@ -101,6 +104,7 @@ class Shell : public QWidget {
     void instancePageRequested(const QString& page);  // "mods", "resourcepacks", "shaderpacks"
     void playWithPrismRequested();
     void pageShown(int page);
+    void hostingOptionsChanged(bool tellFriends, bool offlineJoin, const QString& names);
 
    private:
     QWidget* makeSideBar(const QIcon& logo);
@@ -132,6 +136,10 @@ class Shell : public QWidget {
     QPushButton* m_account = nullptr;
     QPushButton* m_prismBtn = nullptr;
     QPushButton* m_friendsNav = nullptr;
+    QCheckBox* m_tellFriends = nullptr;
+    QCheckBox* m_offlineJoin = nullptr;
+    QLineEdit* m_offlineNames = nullptr;
+    void emitHosting();
     QLabel* m_prismNote = nullptr;
     bool m_prismReady = false;
     QWidget* m_cards = nullptr;

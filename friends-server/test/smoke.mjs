@@ -150,5 +150,14 @@ for (let i = 0; i < 35; i++) {
 }
 assert.ok(limited, "message rate limit");
 
+// Hosting: one invite to every friend.
+r = await call("/v1/messages/all", { invite: "my-world.e4mc.link", text: "I'm hosting" }, sam.token);
+assert.equal(r.status, 200);
+assert.equal(r.body.sent, 1);
+r = await call("/v1/state?since=0", undefined, carter.token);
+assert.ok(r.body.messages.some((m) => m.invite === "my-world.e4mc.link"));
+r = await call("/v1/messages/all", { invite: "bad address!" }, sam.token);
+assert.equal(r.status, 400);
+
 console.log("all friends service checks passed");
 mojang.close();

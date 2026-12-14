@@ -215,6 +215,7 @@ class Application : public QApplication {
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
                 const QString& offlineName = QString());
     bool kill(BaseInstance* instance);
+    void emberWriteHostingConfig(MinecraftInstance* instance, shared_qobject_ptr<MinecraftAccount> account);
     static void closeCurrentWindow();
 
    private slots:

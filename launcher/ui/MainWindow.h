@@ -40,6 +40,7 @@
 
 #pragma once
 
+#include <QHash>
 #include <QMainWindow>
 #include <QProcess>
 #include <QTimer>
@@ -60,13 +61,13 @@ class InstanceView;
 class KonamiCode;
 class InstanceTask;
 
-namespace Ui {
 namespace ember::friends {
 class Client;
 class FriendsPage;
 struct Identity;
 }  // namespace ember::friends
 
+namespace Ui {
 class MainWindow;
 }
 namespace ember {
@@ -275,6 +276,8 @@ class MainWindow : public QMainWindow {
     ember::friends::Client* m_friends = nullptr;
     ember::friends::FriendsPage* m_friendsPage = nullptr;
     void emberFriendsSignIn();
+    void emberCheckHosting();
+    QHash<QString, qint64> m_hostSeen;
     void emberFriendsSyncAccount();
     bool emberFriendsIdentity(ember::friends::Identity* who, QString* label, QString* whyNot);
     void emberRefreshProfiles();

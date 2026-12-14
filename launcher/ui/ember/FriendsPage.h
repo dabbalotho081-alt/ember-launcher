@@ -24,6 +24,7 @@ class FriendsPage : public QWidget {
     // What the sign-in button says, and why it can't be used (empty when it can).
     void setAccount(const QString& label, const QString& whyNot);
     void showNotice(const QString& text);
+    void setLastInvite(const QString& address) { m_lastInvite = address; }
 
    signals:
     void signInRequested();

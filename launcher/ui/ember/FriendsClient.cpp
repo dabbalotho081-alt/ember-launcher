@@ -436,6 +436,20 @@ void Client::sendInvite(const QString& to, const QString& address, const QString
     });
 }
 
+void Client::sendInviteToAll(const QString& address, const QString& text)
+{
+    if (!signedIn() || m_friends.isEmpty())
+        return;
+    call("POST", "/v1/messages/all", { { "invite", address.trimmed() }, { "text", text } }, true,
+         [this](int status, const QJsonObject& body) {
+             if (status == 200)
+                 emit notice(tr("Told %n friend(s) your world is open.", "", body["sent"].toInt()));
+             else
+                 emit notice(status == 0 ? tr("Can't reach the friends service.") : explain(body["error"].toString()));
+             poll();
+         });
+}
+
 void Client::setStatus(const QString& status)
 {
     if (status == m_status)

@@ -88,6 +88,7 @@ class Client : public QObject {
     void sendMessage(const QString& to, const QString& text);
     void sendInvite(const QString& to, const QString& address, const QString& text = QString());
     void setStatus(const QString& status);
+    void sendInviteToAll(const QString& address, const QString& text);
     void deleteAccount();
 
     static QString explain(const QString& code);

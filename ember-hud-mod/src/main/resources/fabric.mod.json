@@ -3,7 +3,7 @@
   "id": "emberclient",
   "version": "${version}",
   "name": "Ember Client",
-  "description": "A clean, lightweight HUD: FPS, CPS, keystrokes, armor durability, coordinates and zoom. No telemetry, no network calls.",
+  "description": "A clean, lightweight HUD: FPS, CPS, keystrokes, armor durability, coordinates and zoom. No telemetry. Also lets you choose who can join your open-to-LAN world.",
   "authors": ["Carter Abraham"],
   "license": "MIT",
   "icon": "assets/emberclient/icon.png",

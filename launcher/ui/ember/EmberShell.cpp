@@ -9,6 +9,7 @@
 #include <QButtonGroup>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QCheckBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QComboBox>
@@ -33,6 +34,11 @@
 namespace ember {
 
 static const char* kShellStyle = R"(
+QCheckBox { color: #d4d4d8; spacing: 8px; }
+QCheckBox::indicator { width: 15px; height: 15px; border: 1px solid #45454d; border-radius: 4px; background-color: #1c1c1f; }
+QCheckBox::indicator:checked { background-color: #d9622b; border-color: #d9622b; }
+QCheckBox::indicator:disabled { background-color: #27272a; }
+QCheckBox:disabled, QLineEdit:disabled { color: #6b6b73; }
 QListWidget#EmberFriendList { background-color: #1c1c1f; border: 1px solid #2a2a2f; border-radius: 6px; padding: 4px; color: #e4e4e7; outline: none; }
 QListWidget#EmberFriendList::item { padding: 6px 6px; border-radius: 4px; }
 QListWidget#EmberFriendList::item:selected { background-color: #2c2c32; color: #ffffff; }
@@ -857,9 +863,8 @@ QWidget* Shell::makeMultiplayerPage()
     col->addWidget(hostTitle);
     auto steps = new QLabel(tr("1. Add the free e4mc mod to this profile: Get mods, then search for e4mc.\n"
                                "2. In the game, open your world, press Esc, choose Open to LAN, then Start LAN World.\n"
-                               "3. e4mc puts a public address in the chat. Click it to copy it and send it to your friend.\n"
-                               "Worlds opened by a Microsoft account check each player's sign-in, so friends join with their "
-                               "Microsoft account too."));
+                               "3. e4mc puts a public address in the chat. Ember sends it to your friends if you're signed in "
+                               "to Friends; otherwise click it to copy it and send it yourself."));
     steps->setObjectName("EmberPageHint");
     steps->setWordWrap(true);
     col->addWidget(steps);
@@ -871,14 +876,31 @@ QWidget* Shell::makeMultiplayerPage()
     col->addLayout(modsRow);
     col->addSpacing(16);
 
-    auto friendsTitle = new QLabel(tr("Friends and chat"));
-    friendsTitle->setObjectName("EmberSection");
-    col->addWidget(friendsTitle);
-    auto friends = new QLabel(tr("A friends list with chat and one-click joining is planned. It needs Ember's own small online "
-                                 "service, which isn't running yet."));
-    friends->setObjectName("EmberPageHint");
-    friends->setWordWrap(true);
-    col->addWidget(friends);
+    auto optTitle = new QLabel(tr("When you host"));
+    optTitle->setObjectName("EmberSection");
+    col->addWidget(optTitle);
+    m_tellFriends = new QCheckBox(tr("Tell all my friends when my world is open (needs Friends and e4mc)"));
+    m_offlineJoin = new QCheckBox(tr("Let offline accounts join my world"));
+    m_offlineNames = new QLineEdit;
+    m_offlineNames->setObjectName("EmberAddress");
+    m_offlineNames->setPlaceholderText(tr("Names allowed in, separated by commas"));
+    m_offlineNames->setFixedHeight(34);
+    auto warn = new QLabel(tr("Offline names can't be checked, so anyone using an allowed name could join while your world is open. "
+                              "Only your own open world changes; servers you join still check sign-ins. Changes apply the next "
+                              "time you press Play."));
+    warn->setObjectName("EmberPageHint");
+    warn->setWordWrap(true);
+    col->addWidget(m_tellFriends);
+    col->addWidget(m_offlineJoin);
+    col->addWidget(m_offlineNames);
+    col->addWidget(warn);
+    m_offlineNames->setEnabled(false);
+    connect(m_tellFriends, &QCheckBox::toggled, this, &Shell::emitHosting);
+    connect(m_offlineJoin, &QCheckBox::toggled, this, [this](bool on) {
+        m_offlineNames->setEnabled(on);
+        emitHosting();
+    });
+    connect(m_offlineNames, &QLineEdit::editingFinished, this, &Shell::emitHosting);
     col->addStretch();
     return page;
 }
@@ -889,6 +911,20 @@ void Shell::showPage(int page)
     if (auto b = m_nav->button(page))
         b->setChecked(true);
     emit pageShown(page);
+}
+
+void Shell::emitHosting()
+{
+    emit hostingOptionsChanged(m_tellFriends->isChecked(), m_offlineJoin->isChecked(), m_offlineNames->text().trimmed());
+}
+
+void Shell::setHostingOptions(bool tellFriends, bool offlineJoin, const QString& names)
+{
+    const QSignalBlocker a(m_tellFriends), b(m_offlineJoin), c(m_offlineNames);
+    m_tellFriends->setChecked(tellFriends);
+    m_offlineJoin->setChecked(offlineJoin);
+    m_offlineNames->setText(names);
+    m_offlineNames->setEnabled(offlineJoin);
 }
 
 void Shell::setFriendsBadge(int unread)

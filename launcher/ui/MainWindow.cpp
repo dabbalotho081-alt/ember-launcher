@@ -65,6 +65,10 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QFile>
+#include <QTimer>
+#include <QJsonObject>
+#include <QJsonDocument>
 #include <QRegularExpression>
 #include <QProgressDialog>
 #include <QShortcut>
@@ -406,6 +410,19 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             }
         });
         connect(m_friends, &ember::friends::Client::changed, this, [this] { m_emberShell->setFriendsBadge(m_friends->unreadTotal()); });
+
+        // Hosting: options on the Multiplayer page, and telling friends when the world opens.
+        m_emberShell->setHostingOptions(APPLICATION->settings()->get("EmberTellFriendsWhenHosting").toBool(),
+                                        APPLICATION->settings()->get("EmberOfflineJoin").toBool(),
+                                        APPLICATION->settings()->get("EmberOfflineJoinNames").toString());
+        connect(m_emberShell, &ember::Shell::hostingOptionsChanged, this, [](bool tell, bool offline, const QString& names) {
+            APPLICATION->settings()->set("EmberTellFriendsWhenHosting", tell);
+            APPLICATION->settings()->set("EmberOfflineJoin", offline);
+            APPLICATION->settings()->set("EmberOfflineJoinNames", names);
+        });
+        auto hostTimer = new QTimer(this);
+        connect(hostTimer, &QTimer::timeout, this, &MainWindow::emberCheckHosting);
+        hostTimer->start(3000);
 
         // The small Mods button beside PLAY
         auto modsMenu = new QMenu(this);
@@ -1928,6 +1945,29 @@ bool MainWindow::emberFriendsIdentity(ember::friends::Identity* who, QString* la
     if (whyNot)
         *whyNot = why;
     return ok;
+}
+
+// The Ember Client mod writes ember-hosting-address.json when e4mc gives an open world its public address.
+void MainWindow::emberCheckHosting()
+{
+    auto list = APPLICATION->instances();
+    for (int i = 0; i < list->count(); i++) {
+        auto inst = list->at(i);
+        if (!inst->isRunning())
+            continue;
+        QFile f(FS::PathCombine(inst->gameRoot(), "ember-hosting-address.json"));
+        if (!f.exists() || !f.open(QIODevice::ReadOnly))
+            continue;
+        const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        const qint64 at = o.value("at").toInteger();
+        const QString address = o.value("address").toString();
+        if (at <= m_hostSeen.value(inst->id(), inst->lastLaunch()) || address.isEmpty())
+            continue;
+        m_hostSeen[inst->id()] = at;
+        m_friendsPage->setLastInvite(address);
+        if (APPLICATION->settings()->get("EmberTellFriendsWhenHosting").toBool() && m_friends->signedIn())
+            m_friends->sendInviteToAll(address, tr("My world is open, come join me!"));
+    }
 }
 
 void MainWindow::emberFriendsSyncAccount()

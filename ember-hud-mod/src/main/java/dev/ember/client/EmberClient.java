@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Ember Client entry point. Registers the HUD layer and two keys:
  * Right Shift opens the Ember options menu, C (held) zooms, B adds a waypoint, N opens the waypoint list.
- * Nothing here talks to the network.
+ * The HUD itself makes no network calls; Hosting only changes your own open-to-LAN world.
  */
 public final class EmberClient implements ClientModInitializer {
     public static final String MOD_ID = "emberclient";
@@ -36,6 +36,7 @@ public final class EmberClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EmberConfig.load();
+        Hosting.init();
 
         KeyMapping.Category category = KeyMapping.Category.register(id("main"));
         settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(

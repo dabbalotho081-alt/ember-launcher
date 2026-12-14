@@ -860,6 +860,10 @@ SET(LAUNCHER_SOURCES
     ui/ember/EmberShell.h
     ui/ember/LauncherAccounts.cpp
     ui/ember/LauncherAccounts.h
+    ui/ember/FriendsClient.cpp
+    ui/ember/FriendsClient.h
+    ui/ember/FriendsPage.cpp
+    ui/ember/FriendsPage.h
     ui/ember/PrismBridge.cpp
     ui/ember/PrismBridge.h
     ui/themes/ITheme.cpp

@@ -94,6 +94,31 @@ int defaultMaxJvmMem()
         return 4096;
 }
 
+// Ember's automatic memory. More heap isn't faster for a Minecraft client: past about 8 GB the
+// garbage collector has more to sweep and pauses get longer, so the curve flattens out.
+int emberAutoMaxMemMiB()
+{
+    const uint64_t total = HardwareInfo::totalRamMiB();
+    if (total == 0)
+        return 0;
+    if (total < 6 * 1024)
+        return qMax<int>(1024, total / 2);
+    if (total < 10 * 1024)
+        return 3072;
+    if (total < 14 * 1024)
+        return 4096;
+    if (total < 20 * 1024)
+        return 6144;
+    return 8192;
+}
+
+// On 16 GB and up the whole heap is reserved at start, so Java never stops to grow it mid-game.
+int emberAutoMinMemMiB()
+{
+    const int max = emberAutoMaxMemMiB();
+    return HardwareInfo::totalRamMiB() >= 16 * 1024 ? max : qMax(512, max / 2);
+}
+
 QString getSupportedJavaArchitecture()
 {
     auto sys = currentSystem();

@@ -129,9 +129,8 @@ for folder, name, comps, mods, extras, options, maxmem, minmem, jvm in PROFILES:
         "InstanceType=OneSix",
         f"name={name}",
         "iconKey=default",
-        "OverrideMemory=true",
-        f"MaxMemAlloc={maxmem}",
-        f"MinMemAlloc={minmem}",
+        # Memory is left to Ember's automatic choice from the PC's RAM (maxmem/minmem are only a fallback note).
+        "OverrideMemory=false",
         "OverrideJavaArgs=true",
         f"JvmArgs={jvm}",
         "",

@@ -33,6 +33,11 @@
 namespace ember {
 
 static const char* kShellStyle = R"(
+QListWidget#EmberFriendList { background-color: #1c1c1f; border: 1px solid #2a2a2f; border-radius: 6px; padding: 4px; color: #e4e4e7; outline: none; }
+QListWidget#EmberFriendList::item { padding: 6px 6px; border-radius: 4px; }
+QListWidget#EmberFriendList::item:selected { background-color: #2c2c32; color: #ffffff; }
+QListWidget#EmberFriendList::item:hover:!selected { background-color: #232327; }
+QTextBrowser#EmberChat { background-color: #1c1c1f; border: 1px solid #2a2a2f; border-radius: 6px; padding: 8px; color: #e4e4e7; }
 QLineEdit#EmberAddress { background-color: #1c1c1f; border: 1px solid #303036; border-radius: 6px; padding: 0 10px; color: #f4f4f5; }
 QLineEdit#EmberAddress:focus { border-color: #d9622b; }
 QPushButton#EmberAccount::menu-indicator { image: none; width: 0; }
@@ -107,6 +112,8 @@ QPushButton#EmberPrism:disabled { color: #6b6b73; }
 
 // Liquid Glass: the same layout, as frosted panels with light edges over a soft coloured backdrop.
 static const char* kGlassStyle = R"(
+QListWidget#EmberFriendList, QTextBrowser#EmberChat { background-color: rgba(255,255,255,12); border: 1px solid rgba(255,255,255,30); }
+QListWidget#EmberFriendList::item:selected { background-color: rgba(255,255,255,26); }
 QLineEdit#EmberAddress { background-color: rgba(255,255,255,16); border: 1px solid rgba(255,255,255,40); }
 #EmberShell { background: transparent; }
 #EmberSide { background-color: rgba(10,12,16,110); border-right: 1px solid rgba(255,255,255,28); }
@@ -268,6 +275,21 @@ QIcon lineIcon(int kind, const QColor& colour)
                 p.drawLine(QPointF(24 + 12 * qCos(a), 24 + 12 * qSin(a)), QPointF(24 + 16 * qCos(a), 24 + 16 * qSin(a)));
             }
             break;
+        case ChatIcon:
+            path.moveTo(10, 12);
+            path.lineTo(38, 12);
+            path.quadTo(41, 12, 41, 15);
+            path.lineTo(41, 29);
+            path.quadTo(41, 32, 38, 32);
+            path.lineTo(21, 32);
+            path.lineTo(13, 39);
+            path.lineTo(14, 32);
+            path.lineTo(10, 32);
+            path.quadTo(7, 32, 7, 29);
+            path.lineTo(7, 15);
+            path.quadTo(7, 12, 10, 12);
+            p.drawPath(path);
+            break;
         case PeopleIcon:
             p.drawEllipse(QPointF(18, 17), 6, 6);
             path.moveTo(7, 38);
@@ -428,6 +450,10 @@ Shell::Shell(QWidget* instanceView, const ShellActions& actions, const QIcon& lo
     m_stack->addWidget(makeProfilesPage(instanceView));
     m_stack->addWidget(makeAddonsPage());
     m_stack->addWidget(makeMultiplayerPage());
+    if (m_actions.friendsPage)
+        m_stack->addWidget(m_actions.friendsPage);
+    else
+        m_stack->addWidget(new QWidget);
     showPage(0);
 
     for (QAction* a : { m_actions.launch, m_actions.kill, m_actions.edit, m_actions.folder })
@@ -482,6 +508,8 @@ QWidget* Shell::makeSideBar(const QIcon& logo)
     col->addWidget(navButton(tr("Profiles"), GridIcon, 1));
     col->addWidget(navButton(tr("Add-ons"), PuzzleIcon, 2));
     col->addWidget(navButton(tr("Multiplayer"), PeopleIcon, 3));
+    m_friendsNav = navButton(tr("Friends"), ChatIcon, 4);
+    col->addWidget(m_friendsNav);
     col->addStretch();
 
     if (m_actions.skins) {
@@ -860,6 +888,13 @@ void Shell::showPage(int page)
     m_stack->setCurrentIndex(page);
     if (auto b = m_nav->button(page))
         b->setChecked(true);
+    emit pageShown(page);
+}
+
+void Shell::setFriendsBadge(int unread)
+{
+    if (m_friendsNav)
+        m_friendsNav->setText("  " + (unread > 0 ? tr("Friends (%1)").arg(unread) : tr("Friends")));
 }
 
 void Shell::setInstance(const Profile& profile, bool running)

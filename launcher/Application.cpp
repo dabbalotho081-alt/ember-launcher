@@ -656,6 +656,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Bumped when Ember changes its default look, so existing installs switch once.
         m_settings->registerSetting("EmberLookVersion", 0);
         m_settings->registerSetting("EmberOfflineNoteShown", false);
+        m_settings->registerSetting("EmberFriendsServer", QString());
+        m_settings->registerSetting("EmberAutoMemory", true);
+        m_settings->registerSetting("EmberAutoMemoryMigrated", false);
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1012,6 +1015,22 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         connect(additionalInstanceDirsSetting.get(), &Setting::SettingChanged, m_instances.get(), &InstanceList::on_InstFolderChanged);
         qInfo() << "Loading Instances...";
         m_instances->loadList();
+        // Ember: profiles from older Ember builds came with fixed memory. Hand them to automatic memory once.
+        if (!m_settings->get("EmberAutoMemoryMigrated").toBool()) {
+            for (int i = 0; i < m_instances->count(); i++) {
+                auto inst = m_instances->at(i);
+                auto s = inst->settings();
+                const int max = s->get("MaxMemAlloc").toInt();
+                const int min = s->get("MinMemAlloc").toInt();
+                const bool seeded = inst->name().startsWith("Ember ") && ((max == 6144 && min == 2048) || (max == 3072 && min == 1024));
+                if (seeded && s->get("OverrideMemory").toBool()) {
+                    s->set("OverrideMemory", false);
+                    s->reset("MaxMemAlloc");
+                    s->reset("MinMemAlloc");
+                }
+            }
+            m_settings->set("EmberAutoMemoryMigrated", true);
+        }
         qInfo() << "<> Instances loaded.";
     }
 

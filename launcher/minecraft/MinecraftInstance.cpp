@@ -36,6 +36,7 @@
  */
 
 #include "MinecraftInstance.h"
+#include "SysInfo.h"
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -631,6 +632,19 @@ QStringList MinecraftInstance::javaArguments()
 
     int min = settings()->get("MinMemAlloc").toInt();
     int max = settings()->get("MaxMemAlloc").toInt();
+    // Ember picks memory from the PC's RAM unless this profile sets its own.
+    if (APPLICATION->settings()->get("EmberAutoMemory").toBool() && !settings()->get("OverrideMemory").toBool() &&
+        SysInfo::emberAutoMaxMemMiB() > 0) {
+        min = SysInfo::emberAutoMinMemMiB();
+        max = SysInfo::emberAutoMaxMemMiB();
+        // Versions before 1.13 gain nothing past 4 GB.
+        const QString mc = m_components->getComponentVersion("net.minecraft");
+        const auto parts = mc.split('.');
+        if (parts.size() >= 2 && parts[0] == "1" && parts[1].toInt() < 13 && max > 4096) {
+            max = 4096;
+            min = qMin(min, max);
+        }
+    }
     if (min < max) {
         args << QString("-Xms%1m").arg(min);
         args << QString("-Xmx%1m").arg(max);

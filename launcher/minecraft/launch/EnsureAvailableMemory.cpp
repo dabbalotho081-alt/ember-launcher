@@ -20,6 +20,8 @@
 
 #include "HardwareInfo.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "SysInfo.h"
+#include "Application.h"
 
 EnsureAvailableMemory::EnsureAvailableMemory(LaunchTask* parent, MinecraftInstance* instance) : LaunchStep(parent), m_instance(instance) {}
 
@@ -75,8 +77,13 @@ void EnsureAvailableMemory::executeTask()
         return;
     }
 
-    const uint64_t settingMin = m_instance->settings()->get("MinMemAlloc").toUInt();
-    const uint64_t settingMax = m_instance->settings()->get("MaxMemAlloc").toUInt();
+    uint64_t settingMin = m_instance->settings()->get("MinMemAlloc").toUInt();
+    uint64_t settingMax = m_instance->settings()->get("MaxMemAlloc").toUInt();
+    if (APPLICATION->settings()->get("EmberAutoMemory").toBool() && !m_instance->settings()->get("OverrideMemory").toBool() &&
+        SysInfo::emberAutoMaxMemMiB() > 0) {
+        settingMin = SysInfo::emberAutoMinMemMiB();
+        settingMax = SysInfo::emberAutoMaxMemMiB();
+    }
     const uint64_t max = std::max(settingMin, settingMax);
 
     if (static_cast<double>(max) * 0.7 > static_cast<double>(available)) {

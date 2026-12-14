@@ -58,6 +58,9 @@
 #include "ui/java/InstallJavaDialog.h"
 
 #include "ui_JavaSettingsWidget.h"
+#include "SysInfo.h"
+#include <QCheckBox>
+#include <QVBoxLayout>
 
 JavaSettingsWidget::JavaSettingsWidget(MinecraftInstance* instance, QWidget* parent)
     : QWidget(parent), m_instance(instance), m_ui(new Ui::JavaSettingsWidget)
@@ -79,6 +82,20 @@ JavaSettingsWidget::JavaSettingsWidget(MinecraftInstance* instance, QWidget* par
         connect(m_ui->autodetectJavaCheckBox, &QCheckBox::checkStateChanged, this,
                 [this](bool state) { m_ui->pinnedJavaGroupBox->setEnabled(state); });
         setupPinnedJavaRows();
+
+        // Ember: pick memory from this PC's RAM.
+        if (const int autoMax = SysInfo::emberAutoMaxMemMiB(); autoMax > 0) {
+            m_emberAutoMemory = new QCheckBox(tr("Pick memory automatically for this PC (recommended): %1 GB, of %2 GB installed")
+                                                  .arg(autoMax / 1024.0, 0, 'f', autoMax % 1024 ? 1 : 0)
+                                                  .arg(qRound(HardwareInfo::totalRamMiB() / 1024.0)));
+            m_emberAutoMemory->setToolTip(tr("Profiles with their own memory settings keep them."));
+            if (auto box = qobject_cast<QVBoxLayout*>(m_ui->memoryGroupBox->layout()))
+                box->insertWidget(0, m_emberAutoMemory);
+            connect(m_emberAutoMemory, &QCheckBox::toggled, this, [this](bool on) {
+                m_ui->minMemSpinBox->setEnabled(!on);
+                m_ui->maxMemSpinBox->setEnabled(!on);
+            });
+        }
     } else {
         m_ui->javaDownloadBtn->setVisible(BuildConfig.JAVA_DOWNLOADER_ENABLED);
         m_ui->skipWizardCheckBox->hide();
@@ -218,6 +235,11 @@ void JavaSettingsWidget::loadSettings()
         m_ui->minMemSpinBox->setValue(max);
         m_ui->maxMemSpinBox->setValue(min);
     }
+    if (m_emberAutoMemory) {
+        m_emberAutoMemory->setChecked(settings->get("EmberAutoMemory").toBool());
+        m_ui->minMemSpinBox->setEnabled(!m_emberAutoMemory->isChecked());
+        m_ui->maxMemSpinBox->setEnabled(!m_emberAutoMemory->isChecked());
+    }
     m_ui->permGenSpinBox->setValue(settings->get("PermGen").toInt());
     m_ui->lowMemWarningCheckBox->setChecked(settings->get("LowMemWarning").toBool());
 
@@ -273,6 +295,8 @@ void JavaSettingsWidget::saveSettings()
         settings->set("OverrideMemory", memory);
     }
 
+    if (m_emberAutoMemory)
+        settings->set("EmberAutoMemory", m_emberAutoMemory->isChecked());
     if (memory) {
         int min = m_ui->minMemSpinBox->value();
         int max = m_ui->maxMemSpinBox->value();

@@ -43,6 +43,7 @@ struct ShellActions {
     QAction* textures = nullptr;
     QMenu* more = nullptr;  // folders, help and the rest of the classic menus
     QMenu* accountMenu = nullptr;  // sign in, switch account, manage accounts
+    QWidget* friendsPage = nullptr;  // the Friends page, made by the main window
 };
 
 // The glowing banner behind the selected profile.
@@ -82,6 +83,7 @@ class Shell : public QWidget {
     void setAccountName(const QString& name);
     void showPage(int page);
     void setPrismState(bool ready, const QString& note);
+    void setFriendsBadge(int unread);
     void setPlayThroughName(const QString& launcher);  // "Prism" or "MultiMC"
     // The menu behind the small Mods button beside PLAY.
     void setModsMenu(QMenu* menu);
@@ -98,6 +100,7 @@ class Shell : public QWidget {
     void profileChosen(const QString& id);
     void instancePageRequested(const QString& page);  // "mods", "resourcepacks", "shaderpacks"
     void playWithPrismRequested();
+    void pageShown(int page);
 
    private:
     QWidget* makeSideBar(const QIcon& logo);
@@ -128,6 +131,7 @@ class Shell : public QWidget {
     QPushButton* m_modsBtn = nullptr;
     QPushButton* m_account = nullptr;
     QPushButton* m_prismBtn = nullptr;
+    QPushButton* m_friendsNav = nullptr;
     QLabel* m_prismNote = nullptr;
     bool m_prismReady = false;
     QWidget* m_cards = nullptr;
@@ -138,6 +142,6 @@ class Shell : public QWidget {
 
 // Ember's own line icons, drawn in code.
 QIcon lineIcon(int kind, const QColor& colour);
-enum IconKind { HomeIcon, GridIcon, PuzzleIcon, GearIcon, UserIcon, ShirtIcon, PlayIcon, StopIcon, PenIcon, FolderIcon, PlusIcon, BrushIcon, SparkIcon, SunIcon, PeopleIcon };
+enum IconKind { HomeIcon, GridIcon, PuzzleIcon, GearIcon, UserIcon, ShirtIcon, PlayIcon, StopIcon, PenIcon, FolderIcon, PlusIcon, BrushIcon, SparkIcon, SunIcon, PeopleIcon, ChatIcon };
 
 }  // namespace ember

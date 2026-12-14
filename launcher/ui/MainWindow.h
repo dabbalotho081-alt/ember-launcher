@@ -61,6 +61,12 @@ class KonamiCode;
 class InstanceTask;
 
 namespace Ui {
+namespace ember::friends {
+class Client;
+class FriendsPage;
+struct Identity;
+}  // namespace ember::friends
+
 class MainWindow;
 }
 namespace ember {
@@ -266,6 +272,11 @@ class MainWindow : public QMainWindow {
     MinecraftInstance* m_selectedInstance = nullptr;
     // Ember's own main window layout
     ember::Shell* m_emberShell = nullptr;
+    ember::friends::Client* m_friends = nullptr;
+    ember::friends::FriendsPage* m_friendsPage = nullptr;
+    void emberFriendsSignIn();
+    void emberFriendsSyncAccount();
+    bool emberFriendsIdentity(ember::friends::Identity* who, QString* label, QString* whyNot);
     void emberRefreshProfiles();
     void emberSyncSelection();
     void emberPlayWithPrism();

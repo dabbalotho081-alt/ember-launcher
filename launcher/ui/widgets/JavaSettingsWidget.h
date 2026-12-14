@@ -72,6 +72,7 @@ class JavaSettingsWidget : public QWidget {
 
     MinecraftInstance* m_instance;
     Ui::JavaSettingsWidget* m_ui;
+    class QCheckBox* m_emberAutoMemory = nullptr;
     unique_qobject_ptr<JavaCommon::TestCheck> m_checker;
     QMap<int, QLineEdit*> m_pinnedJavaEdits;
 };

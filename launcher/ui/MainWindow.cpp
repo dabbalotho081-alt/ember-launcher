@@ -126,6 +126,8 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "minecraft/WorldList.h"
+#include "ui/ember/FriendsPage.h"
+#include "ui/ember/FriendsClient.h"
 #include "minecraft/launch/MinecraftTarget.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/ResourcePackFolderModel.h"
@@ -370,6 +372,20 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             accountMenu->addActions(ui->accountsMenu->actions());  // your accounts, skins, manage accounts
         });
         sa.accountMenu = accountMenu;
+        m_friends = new ember::friends::Client(APPLICATION->network(), FS::PathCombine(APPLICATION->dataRoot(), "ember-friends.json"), this);
+        m_friends->setServer(APPLICATION->settings()->get("EmberFriendsServer").toString());
+        m_friendsPage = new ember::friends::FriendsPage(m_friends);
+        sa.friendsPage = m_friendsPage;
+        connect(m_friendsPage, &ember::friends::FriendsPage::signInRequested, this, &MainWindow::emberFriendsSignIn);
+        connect(m_friendsPage, &ember::friends::FriendsPage::joinWorldRequested, this, &MainWindow::emberJoinWorld);
+        connect(m_friendsPage, &ember::friends::FriendsPage::serverChosen, this, [this](const QString& url) {
+            m_friends->setServer(url);
+            if (!url.trimmed().isEmpty() && !m_friends->configured())
+                m_friendsPage->showNotice(tr("That address doesn't work. It needs to start with https://"));
+            APPLICATION->settings()->set("EmberFriendsServer", m_friends->server());
+            emberFriendsSyncAccount();
+        });
+        connect(m_friends, &ember::friends::Client::signedInChanged, this, &MainWindow::emberFriendsSyncAccount);
         m_emberShell = new ember::Shell(view, sa, APPLICATION->logo(), ui->centralWidget);
         ui->horizontalLayout->addWidget(m_emberShell);
         connect(m_emberShell, &ember::Shell::profileChosen, this, &MainWindow::setSelectedInstanceById);
@@ -380,6 +396,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(m_emberShell, &ember::Shell::playWithPrismRequested, this, &MainWindow::emberPlayWithPrism);
         connect(m_emberShell, &ember::Shell::joinWorldRequested, this, &MainWindow::emberJoinWorld);
         connect(m_emberShell, &ember::Shell::getModsRequested, this, &MainWindow::emberGetMods);
+        connect(m_emberShell, &ember::Shell::pageShown, this, [this](int page) {
+            m_friends->setFast(page == 4);
+            if (page == 4) {
+                emberFriendsSyncAccount();
+                ember::friends::Identity who;
+                if (!m_friends->signedIn() && emberFriendsIdentity(&who, nullptr, nullptr) && m_friends->hasSavedSignIn(who))
+                    m_friends->signIn(who);
+            }
+        });
+        connect(m_friends, &ember::friends::Client::changed, this, [this] { m_emberShell->setFriendsBadge(m_friends->unreadTotal()); });
 
         // The small Mods button beside PLAY
         auto modsMenu = new QMenu(this);
@@ -842,6 +868,8 @@ void MainWindow::defaultAccountChanged()
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     if (m_emberShell)
         m_emberShell->setAccountName(account ? account->profileName() : QString());
+    if (m_friends)
+        emberFriendsSyncAccount();
 
     // FIXME: this needs adjustment for MSA
     if (account && account->profileName() != "") {
@@ -1864,6 +1892,79 @@ void MainWindow::emberJoinWorld(const QString& address)
                         account);
 }
 
+// Friends: who signs in to the friends service. A Microsoft account that owns Minecraft, or an offline
+// account after the ownership check on this PC. Demo mode can't.
+bool MainWindow::emberFriendsIdentity(ember::friends::Identity* who, QString* label, QString* whyNot)
+{
+    auto accounts = APPLICATION->accounts();
+    auto account = accounts->defaultAccount();
+    QString l, why;
+    bool ok = false;
+    if (!account) {
+        why = tr("Pick or add an account first, with the account button in the side bar.");
+    } else if (account->accountType() == AccountType::Offline) {
+        l = tr("Account: %1 (offline)").arg(account->profileName());
+        if (accounts->offlineUnlocked()) {
+            ok = true;
+            who->microsoft = false;
+            who->name = account->profileName();
+        } else {
+            why = tr("Offline accounts need a Microsoft account that owns Minecraft on this PC first.");
+        }
+    } else {
+        l = tr("Account: %1 (Microsoft)").arg(account->profileName());
+        if (account->ownsMinecraft() && account->hasProfile()) {
+            ok = true;
+            who->microsoft = true;
+            who->name = account->profileName();
+            who->profileId = account->profileId();
+            who->accessToken = account->accessToken();
+        } else {
+            why = tr("This Microsoft account doesn't own Minecraft, so it would only play the demo. Demo can't use friends.");
+        }
+    }
+    if (label)
+        *label = l;
+    if (whyNot)
+        *whyNot = why;
+    return ok;
+}
+
+void MainWindow::emberFriendsSyncAccount()
+{
+    if (!m_friendsPage)
+        return;
+    ember::friends::Identity who;
+    QString label, why;
+    emberFriendsIdentity(&who, &label, &why);
+    m_friendsPage->setAccount(label, why);
+}
+
+void MainWindow::emberFriendsSignIn()
+{
+    auto account = APPLICATION->accounts()->defaultAccount();
+    ember::friends::Identity who;
+    QString label, why;
+    if (!emberFriendsIdentity(&who, &label, &why)) {
+        m_friendsPage->showNotice(why);
+        return;
+    }
+    // A Microsoft sign-in goes stale; refresh it first, the same way Play does.
+    if (who.microsoft && (account->shouldRefresh() || account->accountState() != AccountState::Online)) {
+        account->refresh();
+        ProgressDialog progDialog(this);
+        progDialog.showSkipButton();
+        auto task = account->currentTask();
+        if (task)
+            progDialog.execWithTask(task.get());
+        if (!emberFriendsIdentity(&who, &label, &why) || account->accountState() != AccountState::Online) {
+            m_friendsPage->showNotice(tr("Your Microsoft sign-in needs renewing. Open Accounts and sign in again, then try once more."));
+            return;
+        }
+    }
+    m_friends->signIn(who);
+}
+
 void MainWindow::on_actionLaunchInstance_triggered()
 {
     if (m_selectedInstance && !m_selectedInstance->isRunning()) {
@@ -2106,6 +2207,8 @@ void MainWindow::emberSyncSelection()
                                                   m_selectedInstance->getStatusbarDescription(),
                                                   APPLICATION->icons()->getIcon(m_selectedInstance->iconKey()) },
                                   m_selectedInstance->isRunning());
+        if (m_friends)
+            m_friends->setStatus(m_selectedInstance->isRunning() ? tr("Playing %1").arg(m_selectedInstance->name()) : QString());
     } else {
         m_emberShell->setInstance(ember::Profile{}, false);
     }

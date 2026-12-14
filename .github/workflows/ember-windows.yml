@@ -40,7 +40,7 @@ jobs:
 
       - name: Build the profiles (mods checked by sha512)
         run: |
-          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-0.11.jar
+          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-0.12.jar
           find ember-seed -type f | sort
 
       - uses: actions/upload-artifact@v7

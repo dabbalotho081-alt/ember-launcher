@@ -435,6 +435,13 @@ Section "Ember profiles (Minecraft 26.2 Max, 26.4, 1.21.11, 1.8.9 PvP)" EMBER_PR
   ; Files that already exist are kept, so a reinstall never overwrites the user's worlds or settings.
   ; The Ember Client mod is the one file that is always replaced, so an update never leaves two copies.
   Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.2-Max\minecraft\mods\ember-client-*.jar"
+  ; Bundled mods that update between Ember versions: the old copy goes, so a profile never has two.
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.2-Max\minecraft\mods\fabric-api-*.jar"
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.2-Max\minecraft\mods\ImmediatelyFast-Fabric-*.jar"
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.4\minecraft\mods\fabric-api-*.jar"
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.4\minecraft\mods\ImmediatelyFast-Fabric-*.jar"
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-1.21.11\minecraft\mods\fabric-api-*.jar"
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-1.21.11\minecraft\mods\ImmediatelyFast-Fabric-*.jar"
   SetOverwrite off
   SetOutPath "$APPDATA\@Launcher_CommonName@"
   File /r "..\ember-seed\*.*"

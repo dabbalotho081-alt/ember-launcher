@@ -34,6 +34,11 @@ class OfflineSkinDialog : public QDialog, public SkinProvider {
 
    private:
     void choose();
+    void create();
+    void fromDownloads();
+    void fromPlayer();
+    // Checks and saves a skin picture for this account; false (with a message) when it isn't a skin.
+    bool useImage(const QImage& img, int slimGuess = -1);
     void remove();
     void setSlim(bool slim);
     void refresh();

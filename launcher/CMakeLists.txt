@@ -871,6 +871,8 @@ SET(LAUNCHER_SOURCES
     ui/ember/LosslessScaling.h
     ui/ember/EmberUpdater.cpp
     ui/ember/EmberUpdater.h
+    ui/ember/SkinCreatorDialog.cpp
+    ui/ember/SkinCreatorDialog.h
     ui/ember/OfflineSkinDialog.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h

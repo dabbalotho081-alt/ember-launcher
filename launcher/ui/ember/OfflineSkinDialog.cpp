@@ -2,6 +2,11 @@
 
 #include <QButtonGroup>
 #include <QDialogButtonBox>
+#include <QDirIterator>
+#include <QInputDialog>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QUrl>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -9,6 +14,10 @@
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
+#include <QDateTime>
+#include <QRegularExpression>
+#include <QLineEdit>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
@@ -18,7 +27,9 @@
 #include <QVBoxLayout>
 
 #include "Application.h"
+#include "DesktopServices.h"
 #include "FileSystem.h"
+#include "SkinCreatorDialog.h"
 
 namespace ember {
 
@@ -98,7 +109,7 @@ OfflineSkinDialog::OfflineSkinDialog(QWidget* parent, MinecraftAccountPtr accoun
 {
     setWindowTitle(tr("Skin for %1").arg(account ? account->profileName() : QString()));
     setWindowModality(Qt::WindowModal);
-    resize(640, 420);
+    resize(760, 520);
 
     auto* root = new QHBoxLayout(this);
     root->setSpacing(18);
@@ -129,6 +140,36 @@ OfflineSkinDialog::OfflineSkinDialog(QWidget* parent, MinecraftAccountPtr accoun
     choose->setDefault(true);
     connect(choose, &QPushButton::clicked, this, &OfflineSkinDialog::choose);
     side->addWidget(choose);
+    auto* create = new QPushButton(tr("Make or edit a skin..."), this);
+    connect(create, &QPushButton::clicked, this, &OfflineSkinDialog::create);
+    side->addWidget(create);
+
+    side->addSpacing(6);
+    side->addWidget(new QLabel(tr("<b>Get skins online</b>"), this));
+    auto* sites = new QLabel(tr("Download a skin from one of these sites, then press Use newest download."), this);
+    sites->setWordWrap(true);
+    side->addWidget(sites);
+    auto* siteRow = new QHBoxLayout;
+    const QPair<QString, QString> siteList[] = { { tr("The Skindex"), "https://www.minecraftskins.com/" },
+                                                 { tr("NameMC"), "https://namemc.com/minecraft-skins" },
+                                                 { tr("Planet Minecraft"), "https://www.planetminecraft.com/skins/" } };
+    for (const auto& [label, url] : siteList) {
+        auto* b = new QPushButton(label, this);
+        b->setToolTip(url);
+        connect(b, &QPushButton::clicked, this, [u = url] { DesktopServices::openUrl(QUrl(u)); });
+        siteRow->addWidget(b);
+    }
+    side->addLayout(siteRow);
+    auto* getRow = new QHBoxLayout;
+    auto* newest = new QPushButton(tr("Use newest download"), this);
+    newest->setToolTip(tr("Uses the newest skin picture in your Downloads folder."));
+    connect(newest, &QPushButton::clicked, this, &OfflineSkinDialog::fromDownloads);
+    getRow->addWidget(newest);
+    auto* player = new QPushButton(tr("Copy a player's skin..."), this);
+    player->setToolTip(tr("Uses the skin of a Minecraft player by their name."));
+    connect(player, &QPushButton::clicked, this, &OfflineSkinDialog::fromPlayer);
+    getRow->addWidget(player);
+    side->addLayout(getRow);
 
     side->addSpacing(6);
     side->addWidget(new QLabel(tr("Arms"), this));
@@ -180,34 +221,134 @@ void OfflineSkinDialog::choose()
     const QString file = QFileDialog::getOpenFileName(this, tr("Choose a skin"), start, tr("Skin pictures (*.png)"));
     if (file.isEmpty())
         return;
-    QImage img(file);
+    useImage(QImage(file));
+}
+
+bool OfflineSkinDialog::useImage(const QImage& img, int slimGuess)
+{
     if (img.isNull() || img.width() != 64 || (img.height() != 64 && img.height() != 32)) {
         QMessageBox::warning(this, tr("Not a skin"),
                              tr("That picture isn't a Minecraft skin. A skin is a PNG that is 64 pixels wide and "
                                 "64 (or 32) pixels tall."));
-        return;
-    }
-    SkinModel loaded(file);
-    if (!loaded.isValid()) {
-        QMessageBox::warning(this, tr("Not a skin"), tr("Ember couldn't read that picture."));
-        return;
+        return false;
     }
     if (!FS::ensureFolderPathExists(FS::PathCombine(APPLICATION->dataRoot(), "ember-skins")))
-        return;
-    // Saved in the modern 64 by 64 layout, which is what the game uses.
-    if (!loaded.getTexture().save(offlineskin::pngPath(m_id), "PNG")) {
+        return false;
+    // Through SkinModel, so old 64 by 32 skins are saved in the modern 64 by 64 layout the game uses.
+    const QString tmp = offlineskin::pngPath(m_id) + ".new.png";
+    if (!img.save(tmp, "PNG")) {
         QMessageBox::warning(this, tr("Couldn't save"), tr("Ember couldn't save the skin."));
-        return;
+        return false;
+    }
+    SkinModel loaded(tmp);
+    QFile::remove(tmp);
+    if (!loaded.isValid() || !loaded.getTexture().save(offlineskin::pngPath(m_id), "PNG")) {
+        QMessageBox::warning(this, tr("Couldn't save"), tr("Ember couldn't save the skin."));
+        return false;
     }
     // Slim arms leave the 4th arm column empty; guess the arms from that, the user can change it.
     const QImage t = loaded.getTexture();
-    const bool guessSlim = qAlpha(t.pixel(54, 20)) == 0 && qAlpha(t.pixel(54, 31)) == 0;
+    const bool isSlim = slimGuess >= 0 ? slimGuess == 1 : (qAlpha(t.pixel(54, 20)) == 0 && qAlpha(t.pixel(54, 31)) == 0);
     m_skin = SkinModel(offlineskin::pngPath(m_id));
-    m_skin.setModel(guessSlim ? SkinModel::SLIM : SkinModel::CLASSIC);
-    offlineskin::writeSlim(m_id, guessSlim);
+    m_skin.setModel(isSlim ? SkinModel::SLIM : SkinModel::CLASSIC);
+    offlineskin::writeSlim(m_id, isSlim);
     m_hasSkin = m_skin.isValid();
     m_status->setText(tr("Saved. It shows the next time you start a profile."));
     refresh();
+    return true;
+}
+
+void OfflineSkinDialog::create()
+{
+    const QImage current = m_hasSkin ? m_skin.getTexture() : QImage();
+    SkinCreatorDialog dlg(this, current, m_hasSkin && m_skin.getModel() == SkinModel::SLIM, tr("Use this skin"));
+    if (dlg.exec() == QDialog::Accepted)
+        useImage(dlg.result(), dlg.slim() ? 1 : 0);
+}
+
+void OfflineSkinDialog::fromDownloads()
+{
+    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    QString best;
+    QDateTime bestTime;
+    QDirIterator it(downloads, { "*.png" }, QDir::Files);
+    while (it.hasNext()) {
+        it.next();
+        const QFileInfo info = it.fileInfo();
+        if (info.size() > 64 * 1024 || (!best.isEmpty() && info.lastModified() <= bestTime))
+            continue;
+        const QImage img(info.absoluteFilePath());
+        if (img.width() == 64 && (img.height() == 64 || img.height() == 32)) {
+            best = info.absoluteFilePath();
+            bestTime = info.lastModified();
+        }
+    }
+    if (best.isEmpty()) {
+        QMessageBox::information(this, tr("No skin found"),
+                                 tr("There's no skin picture in your Downloads folder yet. Download one from a skin site, "
+                                    "then press this again."));
+        return;
+    }
+    if (useImage(QImage(best)))
+        m_status->setText(tr("Saved %1. It shows the next time you start a profile.").arg(QFileInfo(best).fileName()));
+}
+
+void OfflineSkinDialog::fromPlayer()
+{
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("Copy a player's skin"), tr("Minecraft player name:"), QLineEdit::Normal, {}, &ok).trimmed();
+    static const QRegularExpression valid("^[A-Za-z0-9_]{3,16}$");
+    if (!ok || name.isEmpty())
+        return;
+    if (!valid.match(name).hasMatch()) {
+        QMessageBox::warning(this, tr("Copy a player's skin"), tr("Player names are 3 to 16 letters, numbers or _."));
+        return;
+    }
+    m_status->setText(tr("Looking up %1...").arg(name));
+    // Mojang's public profile service: the name gives the player's ID, the ID gives the skin's address.
+    auto get = [](const QUrl& url) {
+        QNetworkRequest r(url);
+        r.setHeader(QNetworkRequest::UserAgentHeader, "EmberLauncher");
+        return APPLICATION->network()->get(r);
+    };
+    auto fail = [this](const QString& why) { m_status->setText(why); };
+    auto r1 = get(QUrl("https://api.mojang.com/users/profiles/minecraft/" + name));
+    connect(r1, &QNetworkReply::finished, this, [=] {
+        r1->deleteLater();
+        const QString id = QJsonDocument::fromJson(r1->readAll()).object().value("id").toString();
+        if (id.isEmpty())
+            return fail(tr("There's no Minecraft player called %1.").arg(name));
+        auto r2 = get(QUrl("https://sessionserver.mojang.com/session/minecraft/profile/" + id));
+        connect(r2, &QNetworkReply::finished, this, [=] {
+            r2->deleteLater();
+            QString skinUrl;
+            bool slimArms = false;
+            for (const auto& p : QJsonDocument::fromJson(r2->readAll()).object().value("properties").toArray()) {
+                if (p.toObject().value("name").toString() != "textures")
+                    continue;
+                const auto tex = QJsonDocument::fromJson(QByteArray::fromBase64(p.toObject().value("value").toString().toLatin1()))
+                                     .object()
+                                     .value("textures")
+                                     .toObject()
+                                     .value("SKIN")
+                                     .toObject();
+                skinUrl = tex.value("url").toString();
+                slimArms = tex.value("metadata").toObject().value("model").toString() == "slim";
+            }
+            const QUrl url(skinUrl);
+            // Skin pictures come only from Minecraft's own texture server.
+            if (!url.isValid() || !url.host().endsWith("minecraft.net"))
+                return fail(tr("%1 uses the default skin.").arg(name));
+            auto r3 = get(QUrl(QString(skinUrl).replace("http://", "https://")));
+            connect(r3, &QNetworkReply::finished, this, [=] {
+                r3->deleteLater();
+                QImage img;
+                img.loadFromData(r3->readAll(), "PNG");
+                if (useImage(img, slimArms ? 1 : 0))
+                    m_status->setText(tr("Saved %1's skin. It shows the next time you start a profile.").arg(name));
+            });
+        });
+    });
 }
 
 void OfflineSkinDialog::remove()

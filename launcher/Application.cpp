@@ -43,6 +43,7 @@
 #include "Application.h"
 #include "ui/ember/OfflineSkinDialog.h"
 #include "ui/ember/LosslessScaling.h"
+#include "Version.h"
 #include <QRegularExpression>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -1049,6 +1050,44 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 }
             }
             m_settings->set("EmberAutoMemoryMigrated", true);
+        }
+        // Ember: mods made for Fabric Loader 0.20.1 (Sodium Extra, Blend Frames and many on Modrinth) don't start on an
+        // older loader, so profiles on an older Fabric Loader move up to it. Newer ones are left as they are.
+        {
+            const Version wanted("0.20.1");
+            for (int i = 0; i < m_instances->count(); i++) {
+                const QString packFile = FS::PathCombine(m_instances->at(i)->instanceRoot(), "mmc-pack.json");
+                QFile f(packFile);
+                if (!f.open(QIODevice::ReadOnly))
+                    continue;
+                auto doc = QJsonDocument::fromJson(f.readAll());
+                f.close();
+                auto pack = doc.object();
+                auto comps = pack.value("components").toArray();
+                bool changed = false;
+                for (int c = 0; c < comps.size(); c++) {
+                    auto comp = comps[c].toObject();
+                    if (comp.value("uid").toString() != "net.fabricmc.fabric-loader")
+                        continue;
+                    const QString have = comp.value("version").toString();
+                    if (have.isEmpty() || !(Version(have) < wanted))
+                        continue;
+                    comp["version"] = wanted.toString();
+                    comp.remove("cachedVersion");
+                    comp.remove("cachedRequires");
+                    comps[c] = comp;
+                    changed = true;
+                    qInfo() << "Ember: Fabric Loader" << have << "->" << wanted.toString() << "in" << m_instances->at(i)->name();
+                }
+                if (!changed)
+                    continue;
+                pack["components"] = comps;
+                QSaveFile out(packFile);
+                if (out.open(QIODevice::WriteOnly)) {
+                    out.write(QJsonDocument(pack).toJson());
+                    out.commit();
+                }
+            }
         }
         qInfo() << "<> Instances loaded.";
     }

@@ -17,11 +17,11 @@ def m(path, size, sha512):
     return (CDN + path, size, sha512)
 
 MODS_26_2 = [
-    m("P7dR8mSH/versions/cSTVVyPF/fabric-api-0.161.1%2B26.2.jar", 2574576, "621b358bee5b9ffd09d70f8a540d78a2383bd3accff0345b1adb9596ea6364fd55aa420ee7624375b2904423e0bcca71c7e5f5776c29fcc1bf8a7a0495b55444"),
+    m("P7dR8mSH/versions/DObWGuFb/fabric-api-0.161.2%2B26.2.jar", 2574552, "65591eb493e3061a1b1a626ccd97af6f40cf7d5884eea1a7ec98200b026028090ab9b922ad1f4287a1e4ada213979f928467dc474ad70e655c1a48ef462f8271"),
     m("AANobbMI/versions/ptevCkYt/sodium-fabric-0.9.4%2Bmc26.2.jar", 1919209, "2785909f8c834ea867084af1b5b172be770e59e015dacacff9cf3ba36b152fc80646353f5a93cadd03ab23833d3093c8be520267545dac8b6abc0addc57da40a"),
     m("gvQqBUqZ/versions/f7vZ0VWU/lithium-fabric-0.25.3%2Bmc26.2.jar", 912850, "148b638f3c6229fbaf487120a2344a0af5e411a5aa6533d5db9d75da0a8c0d8304f63eb4cca13f4d03b2c9b4c23d559dd74c1d832422ef8a3087bd005e62a8bd"),
     m("uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", 72677, "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"),
-    m("5ZwdcRci/versions/pMWERcSu/ImmediatelyFast-Fabric-1.16.5%2B26.2.jar", 100500, "5836b089072c0fd796613d42c3bd01c7e401b6ad53de80328bb9d74d585de9be0ff0cfc4d6ffa1ed41008750573b0525eff8c064162a2f724ad16817a8fdaf22"),
+    m("5ZwdcRci/versions/PzdmDwx6/ImmediatelyFast-Fabric-1.16.6%2B26.2.jar", 108472, "dc7950874ae3451af60e279292d60d87050744cfb730155dfa66e161b8fc3365351d99139d39f27606394f218616a6c3a26dd968725a00cc44f1b8ca3f54ea44"),
     m("NNAgCjsB/versions/Ninn8CgH/entityculling-fabric-1.12.3-mc26.2.jar", 1525474, "38c8648762062722f510ff7c61cba6e5c03dbaa601566d9752611eb699964a21637de6ffb910337cc173cf35cb28f8ecf6be34394e27b6722a00175b77335f44"),
     m("mOgUt4GM/versions/tYTaNv6M/modmenu-20.0.5.jar", 858928, "2b33d7977575428211a9ed9c9a26da68e862475d2e3ba6439758557cd9579c48672549a721b4978e953b5ab420cc1fc9de84642f71ef5e4bbd2d97b56fa72a5f"),
     # More video options for Sodium (fog, animations, particles, FPS display and more).
@@ -29,6 +29,8 @@ MODS_26_2 = [
     # A tidier, searchable Video Settings screen for Sodium.
     m("Bh37bMuy/versions/fZ8fhgCc/reeses-sodium-options-fabric-2.2.9%2Bmc26.2.jar", 268482, "2e4d780069a9e09262cc11152c25bd6778715fa313c6e800c35f9b38da923a35fc83805498bd2b3f17f58c77aa3403ad26161cc7d7a42bbe7fe5a1fec11bccff"),
     # Skips drawing hidden leaf faces inside trees, a big FPS gain in forests.
+    # MidnightLib: the settings library Cull Leaves needs (without it the profile won't start).
+    m("codAaoxh/versions/DhKqg0Y8/midnightlib-fabric-1.10.1%2B26.2.jar", 66569, "6abb1971cbf185448ad8f491a5da9c6cf8d110eb355c1afa8b88a80fdf3c40c04b439306d6632e53714064bb7ebb33709c4904211cabd51d62b3b6d05cfc6831"),
     m("GNxdLCoP/versions/iDsSBWPv/cullleaves-fabric-4.1.2%2B26.2.jar", 93600, "147d851e80aa593592da72e86470af548c3530e5f9ab6d6b6bbd871983c5dbd3f706535968e5471e23579802e5b8e033acb8551d97a85b4e70dcb0e3d32e07e7"),
     m("eXts2L7r/versions/NDqH16LT/placeholder-api-3.1.0-beta.1%2B26.2.jar", 254973, "07b6fc802559d54ec6577f6e2788926ef391d755206c2bfb0528280977885cae4bc0c517d8a53eb6f34092015ebe6c41210627d255aa6504662daefa8fb76397"),
     # Lowers FPS and CPU/GPU use while the game window is in the background or minimized.
@@ -44,7 +46,7 @@ MODS_26_2 = [
 ]
 
 MODS_26_4 = [
-    m("P7dR8mSH/versions/QTMtwM7B/fabric-api-0.169.3%2B26.4.jar", 1838436, "4c9ff353ab454881448714bbbeceff68578822fb18455b6f2cd980ab43b3398b00a4bae06957c7f9bdc9ae3b800f27968530100f810eb194cb45cb32245b2f55"),
+    m("P7dR8mSH/versions/7GNp109z/fabric-api-0.169.4%2B26.4.jar", 1839181, "2fedf0a73f9cee4470fd84c3e6b39413f0a04d84d7a490ea47670747fb026d42d58fae04dd45113ce86e4f6f22fa52bf850d999af68e4260d3df8bde6ddc7dbb"),
     m("AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar", 2228088, "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"),
     m("gvQqBUqZ/versions/TeGISspc/lithium-fabric-0.27.0%2Bmc26.4.jar", 922379, "1d0913abd81d71841010208f813e9c641a3072ee85a28f2fedc10138ac83d4a395270b624f7157431d31f73bfe2207c367ac82aa436963a62c0e69ed40ede0d6"),
     m("uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", 72677, "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"),
@@ -57,7 +59,7 @@ MODS_1_21_11 = [
     m("AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar", 1915377, "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5"),
     m("gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar", 900462, "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"),
     m("uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar", 80138, "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"),
-    m("5ZwdcRci/versions/4EwhsTu7/ImmediatelyFast-Fabric-1.14.3%2B1.21.11.jar", 302709, "2564cb28259352c3aa5759aceca62667de08a7860a40910dad40a043af851a074b2d75cef50b9fa6f1971febb3a5ecebe4067cbd4b60e63ef711b85f4bc21407"),
+    m("5ZwdcRci/versions/H6kGSQ5g/ImmediatelyFast-Fabric-1.14.4%2B1.21.11.jar", 310833, "d8e22ec825a94e10aed6d2b3da258eed2517b86f67c8ef1f5a8cb014ca96227c6d52223c33e39dafefc0ecd3223d87fd13348a9ea8286c1271d3de952586cf27"),
     m("NNAgCjsB/versions/TEVSrwME/entityculling-fabric-1.12.3-mc1.21.11.jar", 1546562, "9a69ae25c533997be328954819393c58ec33682f9d3d0eae5fe006753542e1708e8146298a800170a27c128444d434479e5d97963be66fee30131ed47e04dbdf"),
     m("mOgUt4GM/versions/cLkYaVuL/modmenu-17.0.1.jar", 960882, "cb68cc39c8da66d05a1d2054a0e7b62144881e0cdb5fd681bc4f337b1313fafac394246f4e0aa0c4b6343db9e9750250a00c1bb72689b762da685ce1ccfee51f"),
     m("eXts2L7r/versions/qxjzQ9xY/placeholder-api-2.8.2%2B1.21.10.jar", 268662, "507ab10b7938dcd14d33121b8462649bdbe575cef248e917dfdf7566078ab5d0195ca1add95eae4863de3f652eb56db0a8669a67d5b5344e094d086f9dab5a08"),
@@ -96,16 +98,20 @@ ao:2
 useVbo:true
 """
 
+# Fabric Loader for every Fabric profile. Sodium Extra, Blend Frames and Lithium for 26.4 need 0.20.1 or later.
+# The launcher moves existing profiles up to this version too (see Application.cpp, EmberFabricLoader).
+FABRIC_LOADER = "0.20.1"
+
 PROFILES = [
     # folder, display name, components, mods, extra jars, options, max MB, min MB, JVM args
     ("Ember-26.2-Max", "Ember 26.2 (Max)",
-     [("net.minecraft", "26.2"), ("net.fabricmc.fabric-loader", "0.19.3")],
+     [("net.minecraft", "26.2"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
      MODS_26_2, [HUD_JAR], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC"),
     ("Ember-26.4", "Ember 26.4",
-     [("net.minecraft", "26.4"), ("net.fabricmc.fabric-loader", "0.19.3")],
+     [("net.minecraft", "26.4"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
      MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC"),
     ("Ember-1.21.11", "Ember 1.21.11",
-     [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", "0.19.3")],
+     [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
      MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational"),
     ("Ember-1.8.9-PvP", "Ember 1.8.9 PvP",
      [("net.minecraft", "1.8.9"), ("net.minecraftforge", "11.15.1.2318")],

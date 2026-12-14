@@ -25,12 +25,20 @@ games = json.loads(get("https://meta.fabricmc.net/v2/versions/game"))
 print("FABRIC GAME VERSIONS (newest first):", [(g["version"], g.get("stable")) for g in games[:10]])
 
 src = open("tools/ember/make_seed.py", encoding="utf-8").read()
+# Extra projects to look up (dependencies that aren't bundled yet): "slug:minecraft version".
+extra = {}
+for arg in sys.argv[1:]:
+    slug, gv = arg.split(":")
+    extra.setdefault(gv, []).append(slug)
 for listname, gv in (("MODS_26_2", "26.2"), ("MODS_26_4", "26.4"), ("MODS_1_21_11", "1.21.11")):
     block = src.split(listname + " = [", 1)[1].split("\n]", 1)[0]
     print(f"\n===== {listname} (Minecraft {gv}) =====")
-    for proj, path in re.findall(r'm\("(\w+)/versions/([^"]+)"', block):
-        cur = get("https://cdn.modrinth.com/data/" + proj + "/versions/" + path)
-        print(f"-- {proj} current {urllib.parse.unquote(path)} needs {needs(cur)}")
+    for proj, path in re.findall(r'm\("(\w+)/versions/([^"]+)"', block) + [(x, None) for x in extra.get(gv, [])]:
+        if path:
+            cur = get("https://cdn.modrinth.com/data/" + proj + "/versions/" + path)
+            print(f"-- {proj} current {urllib.parse.unquote(path)} needs {needs(cur)}")
+        else:
+            print(f"-- {proj} not bundled yet")
         q = "loaders=" + urllib.parse.quote('["fabric"]') + "&game_versions=" + urllib.parse.quote(json.dumps([gv]))
         vs = json.loads(get(f"https://api.modrinth.com/v2/project/{proj}/version?{q}"))
         rel = [v for v in vs if v["version_type"] == "release"] or vs

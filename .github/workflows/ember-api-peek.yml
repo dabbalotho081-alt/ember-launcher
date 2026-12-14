@@ -16,4 +16,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Newest mods and the Fabric Loader they need
-        run: python3 -I tools/ember/mod_report.py
+        run: python3 -I tools/ember/mod_report.py midnightlib:26.2 midnightlib:26.4

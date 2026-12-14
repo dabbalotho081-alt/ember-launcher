@@ -1,6 +1,6 @@
 name: Ember mod API check
 
-# Prints the shape of a mod Ember bundles, so Ember's options can switch it on and off.
+# Prints the shape of a few Minecraft classes, so the Ember mod's code can match this version.
 on:
   workflow_dispatch:
   push:
@@ -14,33 +14,22 @@ jobs:
   peek:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
-      - name: Sodium render-ahead option
+          cache: gradle
+      - name: Fetch Minecraft through Loom
+        working-directory: ember-hud-mod
         run: |
-          curl -sSL -o so.jar 'https://cdn.modrinth.com/data/AANobbMI/versions/ptevCkYt/sodium-fabric-0.9.4%2Bmc26.2.jar'
-          echo "---- SodiumOptions"
-          javap -cp so.jar -p net.caffeinemc.mods.sodium.client.gui.SodiumOptions || true
-          unzip -l so.jar | awk '{print $4}' | grep 'SodiumOptions' || true
-          for c in $(unzip -l so.jar | awk '{print $4}' | grep 'SodiumOptions\$' | sed 's/\.class$//;s#/#.#g'); do echo "---- $c"; javap -cp so.jar -p "$c" || true; done
-          echo "---- users of cpuRenderAheadLimit"
-          mkdir sox; cd sox; unzip -q ../so.jar
-          grep -r -l -a 'cpuRenderAheadLimit' --include=*.class . || true
-          grep -r -l -a 'sodium-options' --include=*.class . || true
-          grep -r -l -a 'SodiumOptions' --include=*.class . | grep -i -E 'client/(SodiumClientMod|gui/)' | head || true
-      - name: Super Resolution for 26.2 (Fabric)
+          chmod +x gradlew
+          for i in 1 2 3; do ./gradlew compileJava --no-daemon -q && break; sleep 60; done
+      - name: Frame loop methods
         run: |
-          curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' \
-            | jq -r '.[0:3][] | .version_number + " " + .date_published + " " + .files[0].url + " " + (.files[0].size|tostring) + " " + .files[0].hashes.sha512'
-          URL=$(curl -sS 'https://api.modrinth.com/v2/project/superresolution/version?game_versions=%5B%2226.2%22%5D&loaders=%5B%22fabric%22%5D' | jq -r '.[0].files[0].url')
-          curl -sSL -o sr.jar "$URL"
-          sha512sum sr.jar
-          for n in io.homo.superresolution.api.registry.AlgorithmDescription io.homo.superresolution.api.registry.AlgorithmRegistry io.homo.superresolution.common.config.SuperResolutionConfig; do
-            echo "=================== $n"
-            javap -cp sr.jar -p "$n" | grep -v 'lambda\$' | grep -v 'public static final io.homo.superresolution.api.config' | head -90
-          done
-          unzip -l sr.jar | awk '{print $4}' | grep -i 'registry/' | head -30
-          unzip -p sr.jar 'assets/*/lang/en_us.json' | grep -i -E 'fsr|algorithm\.|upscale_ratio|ratio|enable_upscale' | head -60
-          mkdir x && cd x && unzip -q ../sr.jar 'io/homo/superresolution/*' && grep -r -a -o -h -E '"?(fsr[0-9a-z_]*|sgsr[0-9a-z_]*|none)"?' io | sort | uniq -c | sort -rn | head -30
+          JAR=$(find ~/.gradle ember-hud-mod/.gradle -name 'minecraft-*.jar' -size +5M 2>/dev/null | grep -v sources | grep -i -E 'merged|client|common' | head -1)
+          echo "JAR=$JAR"
+          javap -cp "$JAR" -p net.minecraft.client.Minecraft | grep -i -E 'void run|runTick|renderFrame|tick\(|frame|present|flip|updateDisplay|limit' | head -40
+          javap -cp "$JAR" -p com.mojang.blaze3d.platform.Window | grep -i -E 'updateDisplay|swap|present|frame|vsync' | head -20
+          unzip -l "$JAR" | awk '{print $4}' | grep -i -E 'blaze3d/(opengl|vulkan|systems)/' | grep -v '\$' | head -60
+          javap -cp "$JAR" -p -c net.minecraft.client.Minecraft | grep -E 'Method .*(runTick|run)\(|invoke.*(updateDisplay|present|flip|limitDisplayFPS|GpuSurface|swap)' | head -40

@@ -377,16 +377,23 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         });
         sa.accountMenu = accountMenu;
         m_friends = new ember::friends::Client(APPLICATION->network(), FS::PathCombine(APPLICATION->dataRoot(), "ember-friends.json"), this);
-        m_friends->setServer(APPLICATION->settings()->get("EmberFriendsServer").toString());
+        {
+            const QString chosen = APPLICATION->settings()->get("EmberFriendsServer").toString().trimmed();
+            m_friends->setServer(chosen.isEmpty() ? QString(ember::friends::kDefaultServer) : chosen);
+        }
         m_friendsPage = new ember::friends::FriendsPage(m_friends);
         sa.friendsPage = m_friendsPage;
         connect(m_friendsPage, &ember::friends::FriendsPage::signInRequested, this, &MainWindow::emberFriendsSignIn);
         connect(m_friendsPage, &ember::friends::FriendsPage::joinWorldRequested, this, &MainWindow::emberJoinWorld);
         connect(m_friendsPage, &ember::friends::FriendsPage::serverChosen, this, [this](const QString& url) {
-            m_friends->setServer(url);
-            if (!url.trimmed().isEmpty() && !m_friends->configured())
+            const bool useDefault = url.trimmed().isEmpty();
+            m_friends->setServer(useDefault ? QString(ember::friends::kDefaultServer) : url);
+            if (!useDefault && !m_friends->configured()) {
                 m_friendsPage->showNotice(tr("That address doesn't work. It needs to start with https://"));
-            APPLICATION->settings()->set("EmberFriendsServer", m_friends->server());
+                m_friends->setServer(ember::friends::kDefaultServer);
+            }
+            const bool isDefault = m_friends->server() == QLatin1String(ember::friends::kDefaultServer);
+            APPLICATION->settings()->set("EmberFriendsServer", isDefault ? QString() : m_friends->server());
             emberFriendsSyncAccount();
         });
         connect(m_friends, &ember::friends::Client::signedInChanged, this, &MainWindow::emberFriendsSyncAccount);
@@ -405,11 +412,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             if (page == 4) {
                 emberFriendsSyncAccount();
                 ember::friends::Identity who;
-                if (!m_friends->signedIn() && emberFriendsIdentity(&who, nullptr, nullptr) && m_friends->hasSavedSignIn(who))
+                if (!m_friends->signedIn() && !m_friends->busy() && !m_friends->resumeEmail() &&
+                    emberFriendsIdentity(&who, nullptr, nullptr) && m_friends->hasSavedSignIn(who))
                     m_friends->signIn(who);
             }
         });
         connect(m_friends, &ember::friends::Client::changed, this, [this] { m_emberShell->setFriendsBadge(m_friends->unreadTotal()); });
+        // Signed in with email before: come back signed in, so invites and messages arrive.
+        QTimer::singleShot(1500, m_friends, [this] { m_friends->resumeEmail(); });
 
         // Hosting: options on the Multiplayer page, and telling friends when the world opens.
         m_emberShell->setHostingOptions(APPLICATION->settings()->get("EmberTellFriendsWhenHosting").toBool(),

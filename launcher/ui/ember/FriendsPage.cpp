@@ -3,6 +3,7 @@
 #include "FriendsClient.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDateTime>
@@ -73,8 +74,8 @@ QWidget* FriendsPage::makeSetup()
     auto col = new QVBoxLayout(w);
     col->setContentsMargins(0, 4, 0, 0);
     col->setSpacing(10);
-    col->addWidget(label(tr("Friends and chat use a small online service that you run on your own free Cloudflare account. "
-                            "If a friend already set one up, paste their address below instead."),
+    col->addWidget(label(tr("Ember comes with its own friends service. To use a different one, run your own on a free "
+                            "Cloudflare account and paste its address below. Leave the address empty to go back to Ember's."),
                          "EmberPageHint"));
     col->addWidget(label(tr("Set it up once"), "EmberSection"));
     col->addWidget(label(tr("1. Press the button, then sign in to Cloudflare (or make a free account) and connect GitHub when it asks.\n"
@@ -110,7 +111,7 @@ QWidget* FriendsPage::makeSetup()
     row->addWidget(m_serverEdit, 1);
     row->addWidget(save);
     col->addLayout(row);
-    col->addWidget(label(tr("Friends get the same address in their Ember. Only https addresses work."), "EmberPageHint"));
+    col->addWidget(label(tr("Only people using the same service can be friends. Only https addresses work."), "EmberPageHint"));
     col->addStretch();
     return w;
 }
@@ -122,10 +123,92 @@ QWidget* FriendsPage::makeSignIn()
     col->setContentsMargins(0, 4, 0, 0);
     col->setSpacing(10);
     col->addWidget(label(tr("Sign in to chat with friends and send them your world."), "EmberPageHint"));
-    m_accountLabel = label(QString(), "EmberSection");
+
+    // Email: send a code, type it in, and the first time pick a name.
+    col->addWidget(label(tr("Sign in with email"), "EmberSection"));
+    m_emailSteps = new QStackedWidget;
+    m_emailSteps->setMaximumWidth(560);
+
+    auto step0 = new QWidget;
+    auto s0v = new QVBoxLayout(step0);
+    s0v->setContentsMargins(0, 0, 0, 0);
+    auto s0 = new QHBoxLayout;
+    s0v->addLayout(s0);
+    s0v->addWidget(label(tr("We'll email you a 6-digit code. Your address is only used to sign you in."), "EmberPageHint"));
+    s0v->addStretch();
+    m_emailEdit = new QLineEdit;
+    m_emailEdit->setObjectName("EmberAddress");
+    m_emailEdit->setPlaceholderText(tr("Your email address"));
+    m_emailEdit->setFixedHeight(38);
+    m_sendCodeBtn = button(tr("Send code"), "EmberPlay");
+    m_sendCodeBtn->setFixedHeight(38);
+    auto sendCode = [this] { m_client->emailStart(m_emailEdit->text()); };
+    connect(m_sendCodeBtn, &QPushButton::clicked, this, sendCode);
+    connect(m_emailEdit, &QLineEdit::returnPressed, this, sendCode);
+    s0->addWidget(m_emailEdit, 1);
+    s0->addWidget(m_sendCodeBtn);
+    m_emailSteps->addWidget(step0);
+
+    auto step1 = new QWidget;
+    auto s1 = new QVBoxLayout(step1);
+    s1->setContentsMargins(0, 0, 0, 0);
+    m_codeSentTo = label(QString(), "EmberPageHint");
+    s1->addWidget(m_codeSentTo);
+    auto codeRow = new QHBoxLayout;
+    m_codeEdit = new QLineEdit;
+    m_codeEdit->setObjectName("EmberAddress");
+    m_codeEdit->setPlaceholderText(tr("6-digit code"));
+    m_codeEdit->setMaxLength(6);
+    m_codeEdit->setFixedHeight(38);
+    m_codeBtn = button(tr("Sign in"), "EmberPlay");
+    m_codeBtn->setFixedHeight(38);
+    auto checkCode = [this] { m_client->emailVerify(m_codeEdit->text()); };
+    connect(m_codeBtn, &QPushButton::clicked, this, checkCode);
+    connect(m_codeEdit, &QLineEdit::returnPressed, this, checkCode);
+    codeRow->addWidget(m_codeEdit, 1);
+    codeRow->addWidget(m_codeBtn);
+    s1->addLayout(codeRow);
+    auto codeLinks = new QHBoxLayout;
+    auto resend = button(tr("Send a new code"));
+    connect(resend, &QPushButton::clicked, this, [this] { m_client->emailStart(m_client->pendingEmail()); });
+    auto other = button(tr("Use another email"));
+    connect(other, &QPushButton::clicked, m_client, &Client::emailCancel);
+    codeLinks->addWidget(resend);
+    codeLinks->addWidget(other);
+    codeLinks->addStretch();
+    s1->addLayout(codeLinks);
+    s1->addStretch();
+    m_emailSteps->addWidget(step1);
+
+    auto step2 = new QWidget;
+    auto s2 = new QVBoxLayout(step2);
+    s2->setContentsMargins(0, 0, 0, 0);
+    s2->addWidget(label(tr("Pick your name. Friends find you by it, and it can't be changed later."), "EmberPageHint"));
+    auto nameRow = new QHBoxLayout;
+    m_nameEdit = new QLineEdit;
+    m_nameEdit->setObjectName("EmberAddress");
+    m_nameEdit->setPlaceholderText(tr("Name: letters, numbers and _, 3 to 16 long"));
+    m_nameEdit->setMaxLength(16);
+    m_nameEdit->setFixedHeight(38);
+    m_nameBtn = button(tr("Continue"), "EmberPlay");
+    m_nameBtn->setFixedHeight(38);
+    auto chooseName = [this] { m_client->emailChooseName(m_nameEdit->text()); };
+    connect(m_nameBtn, &QPushButton::clicked, this, chooseName);
+    connect(m_nameEdit, &QLineEdit::returnPressed, this, chooseName);
+    nameRow->addWidget(m_nameEdit, 1);
+    nameRow->addWidget(m_nameBtn);
+    s2->addLayout(nameRow);
+    s2->addStretch();
+    m_emailSteps->addWidget(step2);
+    m_emailSteps->setFixedHeight(110);
+    col->addWidget(m_emailSteps);
+
+    // Or the Minecraft account picked in Ember.
+    col->addWidget(label(tr("Or use your Minecraft account"), "EmberSection"));
+    m_accountLabel = label(QString(), "EmberPageHint");
     col->addWidget(m_accountLabel);
-    m_signInBtn = button(tr("Sign in to friends"), "EmberPlay");
-    m_signInBtn->setFixedWidth(200);
+    m_signInBtn = button(tr("Sign in with this account"));
+    m_signInBtn->setFixedWidth(220);
     connect(m_signInBtn, &QPushButton::clicked, this, &FriendsPage::signInRequested);
     col->addWidget(m_signInBtn);
     m_whyNot = label(QString(), "EmberPageHint");
@@ -133,14 +216,14 @@ QWidget* FriendsPage::makeSignIn()
     col->addWidget(label(tr("Microsoft accounts are checked with Mojang and show a tick. Offline accounts get a number after "
                             "their name, like ember_player#1234, because their names can't be checked."),
                          "EmberPageHint"));
+    col->addStretch();
     auto change = button(tr("Change service address"));
-    change->setFixedWidth(200);
+    change->setFixedWidth(220);
     connect(change, &QPushButton::clicked, this, [this] {
         m_editingServer = true;
         m_views->setCurrentIndex(0);
     });
     col->addWidget(change);
-    col->addStretch();
     return w;
 }
 
@@ -169,18 +252,37 @@ QWidget* FriendsPage::makeMain()
     auto addRow = new QHBoxLayout;
     m_addEdit = new QLineEdit;
     m_addEdit->setObjectName("EmberAddress");
-    m_addEdit->setPlaceholderText(tr("Name, or Name#1234"));
+    m_addEdit->setPlaceholderText(tr("Search for people by name"));
+    m_addEdit->setClearButtonEnabled(true);
     m_addEdit->setFixedHeight(34);
-    auto add = button(tr("Add"));
-    auto doAdd = [this] {
-        m_client->addFriend(m_addEdit->text());
-        m_addEdit->clear();
-    };
-    connect(add, &QPushButton::clicked, this, doAdd);
-    connect(m_addEdit, &QLineEdit::returnPressed, this, doAdd);
+    m_addBtn = button(tr("Add"));
+    m_addBtn->setToolTip(tr("Send a friend request to the person picked below, or to the exact name typed"));
+    connect(m_addBtn, &QPushButton::clicked, this, &FriendsPage::addFromSearch);
+    connect(m_addEdit, &QLineEdit::returnPressed, this, &FriendsPage::addFromSearch);
     addRow->addWidget(m_addEdit, 1);
-    addRow->addWidget(add);
+    addRow->addWidget(m_addBtn);
     left->addLayout(addRow);
+    m_results = new QListWidget;
+    m_results->setObjectName("EmberFriendList");
+    m_results->setFrameShape(QFrame::NoFrame);
+    m_results->setMaximumHeight(170);
+    m_results->hide();
+    connect(m_results, &QListWidget::itemDoubleClicked, this, [this] { addFromSearch(); });
+    left->addWidget(m_results);
+    m_searchTimer = new QTimer(this);
+    m_searchTimer->setSingleShot(true);
+    m_searchTimer->setInterval(300);
+    connect(m_searchTimer, &QTimer::timeout, this, [this] { m_client->search(m_addEdit->text()); });
+    connect(m_addEdit, &QLineEdit::textChanged, this, [this](const QString& t) {
+        if (t.trimmed().size() < 2) {
+            m_searchTimer->stop();
+            m_results->clear();
+            m_results->hide();
+            return;
+        }
+        m_searchTimer->start();
+    });
+    connect(m_client, &Client::searchResults, this, &FriendsPage::showResults);
     m_list = new QListWidget;
     m_list->setObjectName("EmberFriendList");
     m_list->setFrameShape(QFrame::NoFrame);
@@ -192,6 +294,10 @@ QWidget* FriendsPage::makeMain()
         showSelected();
     });
     left->addWidget(m_list, 1);
+    m_findable = new QCheckBox(tr("Let people find me by name"));
+    m_findable->setToolTip(tr("When this is off, friends can still add you by typing your exact name."));
+    connect(m_findable, &QCheckBox::toggled, m_client, &Client::setFindable);
+    left->addWidget(m_findable);
     auto signOut = button(tr("Sign out of friends"));
     connect(signOut, &QPushButton::clicked, m_client, &Client::signOut);
     left->addWidget(signOut);
@@ -204,7 +310,7 @@ QWidget* FriendsPage::makeMain()
     m_right = new QStackedWidget;
     auto empty = new QWidget;
     auto ec = new QVBoxLayout(empty);
-    ec->addWidget(label(tr("Pick a friend to chat. Add friends with their name; offline names need their number."),
+    ec->addWidget(label(tr("Pick a friend to chat. Find people with the search bar, or type a full name like Name#1234."),
                         "EmberPageHint"));
     ec->addStretch();
     m_right->addWidget(empty);
@@ -329,13 +435,29 @@ void FriendsPage::rebuild()
     m_serverEdit->setText(m_client->server());
     if (!m_client->signedIn()) {
         m_views->setCurrentIndex(m_editingServer ? 0 : 1);
-        m_signInBtn->setText(m_client->busy() ? tr("Signing in...") : tr("Sign in to friends"));
-        m_signInBtn->setEnabled(!m_client->busy() && m_whyNot->text().isEmpty());
+        const bool busy = m_client->busy();
+        m_signInBtn->setEnabled(!busy && m_whyNot->text().isEmpty());
+        const int step = m_client->emailNeedsName() ? 2 : m_client->emailCodeSent() ? 1 : 0;
+        if (m_emailSteps->currentIndex() != step) {
+            m_emailSteps->setCurrentIndex(step);
+            m_codeEdit->clear();
+            if (step == 1)
+                m_codeEdit->setFocus();
+            if (step == 2)
+                m_nameEdit->setFocus();
+        }
+        m_codeSentTo->setText(tr("Type the code we sent to %1.").arg(m_client->pendingEmail()));
+        for (auto b : { m_sendCodeBtn, m_codeBtn, m_nameBtn })
+            b->setEnabled(!busy);
         m_selectedId.clear();
         m_renderedId.clear();
         return;
     }
     m_views->setCurrentIndex(2);
+    {
+        const QSignalBlocker b(m_findable);
+        m_findable->setChecked(m_client->findable());
+    }
     m_me->setText(tr("You: %1%2").arg(m_client->myHandle(), m_client->meVerified() ? QString::fromUtf8(" ✓") : QString()));
 
     const QSignalBlocker block(m_list);
@@ -465,6 +587,61 @@ void FriendsPage::send()
         return;
     m_client->sendMessage(m_selectedId, m_input->text());
     m_input->clear();
+}
+
+void FriendsPage::showResults(const QString& text, const QVector<Found>& results)
+{
+    if (text != m_addEdit->text().trimmed())
+        return;  // an older search
+    m_results->clear();
+    for (const auto& f : results) {
+        QString t = f.handle;
+        if (f.verified)
+            t += QString::fromUtf8(" ✓");
+        if (f.relation == "friend")
+            t += tr("  (friend)");
+        else if (f.relation == "sent")
+            t += tr("  (request sent)");
+        else if (f.relation == "incoming")
+            t += tr("  (wants to be friends)");
+        auto it = new QListWidgetItem(t, m_results);
+        it->setData(IdRole, f.id);
+        it->setData(KindRole, f.relation);
+        it->setData(Qt::UserRole + 3, f.handle);
+    }
+    if (results.isEmpty())
+        new QListWidgetItem(tr("No one found. Offline names need their number, like Name#1234."), m_results);
+    else
+        m_results->setCurrentRow(0);
+    m_results->setFixedHeight(qMin(qMax(m_results->count(), 1), 5) * 30 + 10);
+    m_results->setVisible(true);
+}
+
+void FriendsPage::addFromSearch()
+{
+    auto it = m_results->isVisible() ? m_results->currentItem() : nullptr;
+    const QString typed = m_addEdit->text().trimmed();
+    if (it && !it->data(IdRole).toString().isEmpty()) {
+        const QString id = it->data(IdRole).toString();
+        const QString rel = it->data(KindRole).toString();
+        const QString handle = it->data(Qt::UserRole + 3).toString();
+        if (rel == "friend") {
+            m_selectedId = id;
+            m_selectedKind = "friend";
+            showSelected();
+        } else if (rel == "incoming") {
+            m_client->accept(id);
+        } else if (rel == "sent") {
+            showNotice(tr("You already asked %1. They haven't answered yet.").arg(handle));
+        } else {
+            m_client->addFriendById(id, handle);
+        }
+    } else if (!typed.isEmpty()) {
+        m_client->addFriend(typed);
+    } else {
+        return;
+    }
+    m_addEdit->clear();
 }
 
 void FriendsPage::invite()

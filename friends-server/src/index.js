@@ -11,6 +11,9 @@
 //  - Offline accounts are only offered by Ember after its ownership check on the PC. The service
 //    can't check that, so offline accounts get a name with a number (Name#1234) and are never
 //    shown as verified, so they can't pass for a Microsoft account.
+//  - Email accounts sign in with a 6-digit code sent to their address, then pick a name of their
+//    own. Email addresses are never stored: only a salted hash, to find the account again.
+//    Codes go out through Brevo's email API (BREVO_API_KEY secret, MAIL_FROM sender address).
 
 import { DurableObject } from "cloudflare:workers";
 
@@ -24,6 +27,9 @@ const MESSAGE_KEEP_MS = 30 * 24 * 3600_000;
 const SESSION_KEEP_MS = 60 * 24 * 3600_000;
 const CHALLENGE_MS = 5 * 60_000;
 const MAX_FRIENDS = 200;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,63}$/;
+const CODE_MS = 10 * 60_000;
+const CODE_TRIES = 5;
 
 export default {
   async fetch(request, env) {
@@ -90,7 +96,19 @@ export class Hub extends DurableObject {
         text TEXT NOT NULL, invite TEXT, created INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS messages_to ON messages(to_id, id);
       CREATE INDEX IF NOT EXISTS messages_from ON messages(from_id, id);
+      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS emails (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS email_codes (hash TEXT PRIMARY KEY, code_hash TEXT NOT NULL, created INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS tickets (ticket_hash TEXT PRIMARY KEY, email_hash TEXT NOT NULL, created INTEGER NOT NULL);
     `);
+    const cols = this.all("PRAGMA table_info(users)").map((c) => c.name);
+    if (!cols.includes("findable")) this.sql.exec("ALTER TABLE users ADD COLUMN findable INTEGER NOT NULL DEFAULT 1");
+    let salt = this.one("SELECT v FROM meta WHERE k = 'email_salt'");
+    if (!salt) {
+      salt = { v: randomHex(32) };
+      this.sql.exec("INSERT INTO meta (k, v) VALUES ('email_salt', ?)", salt.v);
+    }
+    this.emailSalt = salt.v;
   }
 
   // ---- helpers -------------------------------------------------------------
@@ -118,7 +136,7 @@ export class Hub extends DurableObject {
   }
 
   handle(u) {
-    return u.kind === "ms" ? u.name : `${u.name}#${u.tag}`;
+    return u.kind === "offline" ? `${u.name}#${u.tag}` : u.name;
   }
 
   publicUser(u, now) {
@@ -180,6 +198,8 @@ export class Hub extends DurableObject {
     this.sql.exec("DELETE FROM messages WHERE created < ?", now - MESSAGE_KEEP_MS);
     this.sql.exec("DELETE FROM challenges WHERE created < ?", now - CHALLENGE_MS);
     this.sql.exec("DELETE FROM sessions WHERE last_used < ?", now - SESSION_KEEP_MS);
+    this.sql.exec("DELETE FROM email_codes WHERE created < ?", now - CODE_MS);
+    this.sql.exec("DELETE FROM tickets WHERE created < ?", now - CODE_MS);
   }
 
   // ---- routing -------------------------------------------------------------
@@ -210,6 +230,12 @@ export class Hub extends DurableObject {
           return await this.offlineRegister(body, ip);
         case "POST /v1/offline/login":
           return await this.offlineLogin(body, ip);
+        case "POST /v1/email/start":
+          return await this.emailStart(body, ip);
+        case "POST /v1/email/verify":
+          return await this.emailVerify(body, ip);
+        case "POST /v1/email/name":
+          return await this.emailName(body, ip);
       }
       const me = await this.authed(request);
       switch (route) {
@@ -239,6 +265,10 @@ export class Hub extends DurableObject {
           return await this.logout(request);
         case "POST /v1/account/delete":
           return this.deleteAccount(me);
+        case "GET /v1/users/search":
+          return this.search(me, url);
+        case "POST /v1/account/findable":
+          return this.findable(me, body);
       }
       throw new ApiError("not_found", 404);
     } catch (e) {
@@ -316,6 +346,105 @@ export class Hub extends DurableObject {
     return json({ token, id, handle: this.handle(u), verified: false });
   }
 
+  // ---- email sign-in -------------------------------------------------------
+
+  async emailHash(email) {
+    return sha256(this.emailSalt + ":" + email.trim().toLowerCase());
+  }
+
+  cleanEmail(v) {
+    const e = str(v, 254);
+    if (!e || !EMAIL_RE.test(e.trim())) throw new ApiError("bad_email");
+    return e.trim();
+  }
+
+  async sendCode(email, code) {
+    if (this.env.MAIL_DEV === "1") return; // local testing only: the code comes back in the response
+    const key = this.env.BREVO_API_KEY;
+    const from = this.env.MAIL_FROM;
+    if (!key || !from) throw new ApiError("email_not_set_up", 503);
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { name: "Ember", email: from },
+        to: [{ email }],
+        subject: `Your Ember sign-in code: ${code}`,
+        textContent:
+          `Your Ember sign-in code is ${code}\n\nType it into Ember's Friends page. It works for 10 minutes.\n` +
+          `If you didn't ask for this, you can ignore this email.\n`,
+      }),
+    });
+    if (!res.ok) {
+      console.error("brevo", res.status, (await res.text()).slice(0, 300));
+      throw new ApiError("email_failed", 502);
+    }
+  }
+
+  async emailStart(body, ip) {
+    const email = this.cleanEmail(body.email);
+    const hash = await this.emailHash(email);
+    this.limit("mailip:" + ip, 10, 3600_000);
+    this.limit("mail:" + hash, 3, 15 * 60_000);
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await this.sendCode(email, code);
+    this.sql.exec("INSERT OR REPLACE INTO email_codes (hash, code_hash, created, tries) VALUES (?, ?, ?, 0)",
+      hash, await sha256(hash + ":" + code), Date.now());
+    return json(this.env.MAIL_DEV === "1" ? { ok: true, devCode: code } : { ok: true });
+  }
+
+  async emailVerify(body, ip) {
+    this.limit("verify:" + ip, 30, 60_000);
+    const email = this.cleanEmail(body.email);
+    const code = str(body.code, 12);
+    const hash = await this.emailHash(email);
+    const row = this.one("SELECT * FROM email_codes WHERE hash = ?", hash);
+    if (!row || Date.now() - row.created > CODE_MS) throw new ApiError("code_expired", 401);
+    if (row.tries >= CODE_TRIES) {
+      this.sql.exec("DELETE FROM email_codes WHERE hash = ?", hash);
+      throw new ApiError("code_expired", 401);
+    }
+    if (!code || (await sha256(hash + ":" + code.trim())) !== row.code_hash) {
+      this.sql.exec("UPDATE email_codes SET tries = tries + 1 WHERE hash = ?", hash);
+      throw new ApiError("wrong_code", 401);
+    }
+    this.sql.exec("DELETE FROM email_codes WHERE hash = ?", hash);
+    const link = this.one("SELECT user_id FROM emails WHERE hash = ?", hash);
+    const u = link && this.one("SELECT * FROM users WHERE id = ?", link.user_id);
+    if (u) {
+      const token = await this.newSession(u.id);
+      return json({ token, id: u.id, handle: this.handle(u), verified: false });
+    }
+    // New address: it still needs a name. The ticket proves the code was right.
+    const ticket = randomHex(32);
+    this.sql.exec("INSERT INTO tickets (ticket_hash, email_hash, created) VALUES (?, ?, ?)", await sha256(ticket), hash, Date.now());
+    return json({ needName: true, ticket });
+  }
+
+  nameTaken(name) {
+    return !!this.one("SELECT 1 AS ok FROM users WHERE kind IN ('email', 'ms') AND name = ? COLLATE NOCASE", name);
+  }
+
+  async emailName(body, ip) {
+    this.limit("emailname:" + ip, 10, 3600_000);
+    const ticket = str(body.ticket, 64);
+    const name = str(body.name, 16);
+    if (!ticket) throw new ApiError("code_expired", 401);
+    const th = await sha256(ticket);
+    const t = this.one("SELECT * FROM tickets WHERE ticket_hash = ?", th);
+    if (!t || Date.now() - t.created > CODE_MS) throw new ApiError("code_expired", 401);
+    if (!name || !NAME_RE.test(name)) throw new ApiError("bad_name");
+    if (this.nameTaken(name)) throw new ApiError("name_taken", 409);
+    if (this.one("SELECT 1 AS ok FROM emails WHERE hash = ?", t.email_hash)) throw new ApiError("code_expired", 401);
+    const id = "em:" + randomHex(16);
+    const now = Date.now();
+    this.sql.exec("INSERT INTO users (id, kind, name, created, last_seen) VALUES (?, 'email', ?, ?, ?)", id, name, now, now);
+    this.sql.exec("INSERT INTO emails (hash, user_id) VALUES (?, ?)", t.email_hash, id);
+    this.sql.exec("DELETE FROM tickets WHERE ticket_hash = ?", th);
+    const token = await this.newSession(id);
+    return json({ token, id, handle: name, verified: false });
+  }
+
   async logout(request) {
     const m = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get("authorization") || "");
     if (m) this.sql.exec("DELETE FROM sessions WHERE token_hash = ?", await sha256(m[1]));
@@ -329,6 +458,7 @@ export class Hub extends DurableObject {
       "DELETE FROM requests WHERE from_id = ?1 OR to_id = ?1",
       "DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1",
       "DELETE FROM messages WHERE from_id = ?1 OR to_id = ?1",
+      "DELETE FROM emails WHERE user_id = ?1",
       "DELETE FROM users WHERE id = ?1",
     ])
       this.sql.exec(q, me.id);
@@ -361,7 +491,7 @@ export class Hub extends DurableObject {
     messages = messages.filter((m) => !blockedIds.has(m.from));
     const last = this.one("SELECT MAX(id) AS id FROM messages");
     return json({
-      me: { id: me.id, handle: this.handle(me), verified: me.kind === "ms" },
+      me: { id: me.id, handle: this.handle(me), verified: me.kind === "ms", kind: me.kind, findable: me.findable !== 0 },
       friends, incoming, outgoing, blocked, messages,
       lastId: Math.max(since, last && last.id ? last.id : 0),
     });
@@ -382,7 +512,39 @@ export class Hub extends DurableObject {
     const m = /^([A-Za-z0-9_]{3,16})#([0-9]{4})$/.exec(h.trim());
     if (m) return this.one("SELECT * FROM users WHERE kind = 'offline' AND name = ? COLLATE NOCASE AND tag = ?", m[1], m[2]);
     if (!NAME_RE.test(h.trim())) return null;
-    return this.one("SELECT * FROM users WHERE kind = 'ms' AND name = ? COLLATE NOCASE ORDER BY last_seen DESC LIMIT 1", h.trim());
+    return (
+      this.one("SELECT * FROM users WHERE kind = 'ms' AND name = ? COLLATE NOCASE ORDER BY last_seen DESC LIMIT 1", h.trim()) ||
+      this.one("SELECT * FROM users WHERE kind = 'email' AND name = ? COLLATE NOCASE", h.trim())
+    );
+  }
+
+  // Names that start with what was typed, for the search bar. People who turned off
+  // "Let people find me" and anyone blocked either way are left out.
+  search(me, url) {
+    this.limit("search:" + me.id, 60, 60_000);
+    const q = (url.searchParams.get("q") || "").trim().replace(/#.*$/, "");
+    if (!/^[A-Za-z0-9_]{2,16}$/.test(q)) return json({ results: [] });
+    const now = Date.now();
+    const rows = this.all(
+      `SELECT * FROM users u WHERE u.id != ?1 AND u.findable = 1 AND u.name LIKE ?2 ESCAPE '\\'
+         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker = ?1 AND b.blocked = u.id) OR (b.blocker = u.id AND b.blocked = ?1))
+       ORDER BY (lower(u.name) = lower(?3)) DESC, (u.kind = 'ms') DESC, length(u.name), u.last_seen DESC LIMIT 12`,
+      me.id, q.replace(/_/g, "\\_") + "%", q);
+    const results = rows.map((u) => {
+      const p = this.publicUser(u, now);
+      p.status = "";
+      p.relation = this.areFriends(me.id, u.id) ? "friend"
+        : this.one("SELECT 1 AS ok FROM requests WHERE from_id = ? AND to_id = ?", me.id, u.id) ? "sent"
+        : this.one("SELECT 1 AS ok FROM requests WHERE from_id = ? AND to_id = ?", u.id, me.id) ? "incoming" : "none";
+      if (p.relation !== "friend") p.online = false;
+      return p;
+    });
+    return json({ results });
+  }
+
+  findable(me, body) {
+    this.sql.exec("UPDATE users SET findable = ? WHERE id = ?", body.findable === false ? 0 : 1, me.id);
+    return json({ ok: true });
   }
 
   friendCount(id) {
@@ -397,7 +559,8 @@ export class Hub extends DurableObject {
 
   request(me, body) {
     this.limit("request:" + me.id, 20, 3600_000);
-    const u = this.findByHandle(body.handle);
+    const byId = str(body.id, 80);
+    const u = byId ? this.one("SELECT * FROM users WHERE id = ?", byId) : this.findByHandle(body.handle);
     if (!u) throw new ApiError("no_such_player", 404);
     if (u.id === me.id) throw new ApiError("thats_you");
     if (this.areFriends(me.id, u.id)) return json({ ok: true, result: "already_friends" });

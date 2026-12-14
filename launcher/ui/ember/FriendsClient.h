@@ -6,6 +6,7 @@
 // Ember asks Mojang's session server to join a random id, then the friends service asks Mojang
 // whether that profile joined. Ember's own access token only ever goes to Mojang.
 // Offline accounts get a name with a number (Name#1234) and are never shown as verified.
+// Email accounts sign in with a code sent to their address, then pick a name of their own.
 #pragma once
 
 #include <QHash>
@@ -19,6 +20,9 @@ class QNetworkAccessManager;
 class QNetworkReply;
 
 namespace ember::friends {
+
+// The friends service this build of Ember uses unless someone picks another one.
+inline constexpr const char* kDefaultServer = "https://ember-friends.dabbalotho081.workers.dev";
 
 struct Identity {
     bool microsoft = false;
@@ -35,6 +39,14 @@ struct Person {
     bool verified = false;
     bool online = false;
     QString status;
+};
+
+// A search result: someone you could add, and where things stand with them.
+struct Found {
+    QString id;
+    QString handle;
+    bool verified = false;
+    QString relation;  // none, friend, sent, incoming
 };
 
 struct Message {
@@ -58,6 +70,24 @@ class Client : public QObject {
 
     void signIn(const Identity& who);
     void signOut();
+
+    // Email sign-in: send a code, check it, and for a new address pick a name.
+    void emailStart(const QString& email);
+    void emailVerify(const QString& code);
+    void emailChooseName(const QString& name);
+    void emailCancel();
+    QString pendingEmail() const { return m_pendingEmail; }
+    bool emailNeedsName() const { return !m_ticket.isEmpty(); }
+    bool emailCodeSent() const { return !m_pendingEmail.isEmpty() && m_ticket.isEmpty(); }
+    // Signs in again with the email account used last on this PC, if its session is still saved.
+    bool resumeEmail();
+    bool hasSavedEmail() const;
+    bool signedInWithEmail() const { return signedIn() && m_who.name.startsWith('@'); }
+
+    void search(const QString& text);
+    void addFriendById(const QString& id, const QString& handle);
+    bool findable() const { return m_findable; }
+    void setFindable(bool on);
     bool hasSavedSignIn(const Identity& who) const;
     bool signedIn() const { return !m_token.isEmpty(); }
     bool busy() const { return m_busy; }
@@ -97,6 +127,8 @@ class Client : public QObject {
     void changed();
     void signedInChanged();
     void notice(const QString& text);  // a short line for the user, e.g. an error or "Request sent"
+    void emailStepChanged();
+    void searchResults(const QString& text, const QVector<Found>& results);
 
    private:
     using Done = std::function<void(int status, const QJsonObject& body)>;
@@ -125,6 +157,9 @@ class Client : public QObject {
     QTimer m_timer;
     QString m_mojangJoinUrl;
     QString m_status;
+    QString m_pendingEmail;
+    QString m_ticket;
+    bool m_findable = true;
 };
 
 }  // namespace ember::friends

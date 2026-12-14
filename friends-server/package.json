@@ -19,6 +19,12 @@
       },
       "MOJANG_SESSION_URL": {
         "description": "Mojang's session check for Microsoft accounts. Leave as it is."
+      },
+      "BREVO_API_KEY": {
+        "description": "Optional, for email sign-in: an API key from your free Brevo account (Settings, SMTP & API, API Keys)."
+      },
+      "MAIL_FROM": {
+        "description": "Optional, for email sign-in: the sender address you verified in Brevo."
       }
     }
   }

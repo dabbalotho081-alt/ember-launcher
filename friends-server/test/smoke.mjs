@@ -1,4 +1,4 @@
-// Local test: start `npx wrangler dev --port 8787 --var MOJANG_SESSION_URL:http://127.0.0.1:8788/hasJoined`
+// Local test: start `npx wrangler dev --port 8787 --var MOJANG_SESSION_URL:http://127.0.0.1:8788/hasJoined --var MAIL_DEV:1`
 // then run `node test/smoke.mjs`. A fake Mojang session server runs on port 8788.
 import http from "node:http";
 import assert from "node:assert/strict";
@@ -158,6 +158,87 @@ r = await call("/v1/state?since=0", undefined, carter.token);
 assert.ok(r.body.messages.some((m) => m.invite === "my-world.e4mc.link"));
 r = await call("/v1/messages/all", { invite: "bad address!" }, sam.token);
 assert.equal(r.status, 400);
+
+// Email sign-in: a code, then a name of your own.
+const mail = "Jamie.Test@example.com";
+r = await call("/v1/email/start", { email: "not an email" });
+assert.equal(r.status, 400);
+r = await call("/v1/email/start", { email: mail });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+const code1 = r.body.devCode;
+assert.match(code1, /^\d{6}$/);
+r = await call("/v1/email/verify", { email: mail, code: code1 === "123456" ? "654321" : "123456" });
+assert.equal(r.status, 401);
+assert.equal(r.body.error, "wrong_code");
+r = await call("/v1/email/verify", { email: mail.toLowerCase(), code: code1 });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+assert.equal(r.body.needName, true);
+const ticket = r.body.ticket;
+r = await call("/v1/email/verify", { email: mail, code: code1 });
+assert.equal(r.status, 401, "code must be single use");
+r = await call("/v1/email/name", { ticket, name: "CarterMC" });
+assert.equal(r.status, 409, "a Microsoft name can't be taken");
+r = await call("/v1/email/name", { ticket, name: "bad name" });
+assert.equal(r.status, 400);
+r = await call("/v1/email/name", { ticket, name: "Jamie_J" });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+const jamie = r.body;
+assert.equal(jamie.handle, "Jamie_J");
+r = await call("/v1/email/name", { ticket, name: "Jamie_K" });
+assert.equal(r.status, 401, "ticket must be single use");
+// Signing in again with the same address finds the same account.
+r = await call("/v1/email/start", { email: " jamie.test@EXAMPLE.com " });
+r = await call("/v1/email/verify", { email: mail, code: r.body.devCode });
+assert.equal(r.status, 200);
+assert.equal(r.body.id, jamie.id);
+assert.equal(r.body.handle, "Jamie_J");
+// Too many wrong codes ends the code.
+r = await call("/v1/email/start", { email: mail });
+const code3 = r.body.devCode;
+for (let i = 0; i < 5; i++) await call("/v1/email/verify", { email: mail, code: "000000" === code3 ? "111111" : "000000" });
+r = await call("/v1/email/verify", { email: mail, code: code3 });
+assert.equal(r.status, 401);
+assert.equal(r.body.error, "code_expired");
+// A second address can't take the same name.
+r = await call("/v1/email/start", { email: "other@example.com" });
+r = await call("/v1/email/verify", { email: "other@example.com", code: r.body.devCode });
+r = await call("/v1/email/name", { ticket: r.body.ticket, name: "jamie_j" });
+assert.equal(r.status, 409);
+
+// Search: names that start with what was typed.
+r = await call("/v1/users/search?q=Jam", undefined, carter.token);
+assert.equal(r.status, 200);
+assert.ok(r.body.results.some((p) => p.id === jamie.id && p.relation === "none"), JSON.stringify(r.body));
+r = await call("/v1/users/search?q=j", undefined, carter.token);
+assert.equal(r.body.results.length, 0, "one letter is too short");
+r = await call("/v1/users/search?q=Sam", undefined, carter.token);
+assert.ok(r.body.results.some((p) => p.id === sam.id && p.relation === "friend"));
+r = await call("/v1/friends/request", { id: jamie.id }, carter.token);
+assert.equal(r.body.result, "sent");
+r = await call("/v1/users/search?q=Jamie_J", undefined, carter.token);
+assert.equal(r.body.results[0].relation, "sent");
+r = await call("/v1/users/search?q=Carter", undefined, jamie.token);
+assert.equal(r.body.results[0].relation, "incoming");
+r = await call("/v1/state?since=0", undefined, jamie.token);
+assert.equal(r.body.me.kind, "email");
+assert.equal(r.body.me.findable, true);
+// Turning off "Let people find me" hides you from search.
+await call("/v1/account/findable", { findable: false }, jamie.token);
+r = await call("/v1/users/search?q=Jamie", undefined, carter.token);
+assert.ok(!r.body.results.some((p) => p.id === jamie.id));
+await call("/v1/account/findable", { findable: true }, jamie.token);
+// Blocking hides you from each other's search.
+await call("/v1/friends/block", { id: carter.id }, jamie.token);
+r = await call("/v1/users/search?q=Jamie", undefined, carter.token);
+assert.ok(!r.body.results.some((p) => p.id === jamie.id));
+r = await call("/v1/users/search?q=Carter", undefined, jamie.token);
+assert.equal(r.body.results.length, 0);
+await call("/v1/friends/unblock", { id: carter.id }, jamie.token);
+// Deleting an email account frees the address.
+await call("/v1/account/delete", {}, jamie.token);
+r = await call("/v1/email/start", { email: "fresh@example.com" });
+r = await call("/v1/email/verify", { email: "fresh@example.com", code: r.body.devCode });
+assert.equal(r.body.needName, true);
 
 console.log("all friends service checks passed");
 mojang.close();

@@ -1,0 +1,4 @@
+# Optional: email sign-in codes are sent with Brevo's free email API (300 emails a day).
+# Add both as Secrets in Cloudflare: Workers & Pages > ember-friends > Settings > Variables and Secrets.
+BREVO_API_KEY=
+MAIL_FROM=

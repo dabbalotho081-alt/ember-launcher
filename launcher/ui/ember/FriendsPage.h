@@ -2,8 +2,10 @@
 // The Friends page: friends list, requests, blocking and chat with world invites.
 #pragma once
 
+#include <QVector>
 #include <QWidget>
 
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -15,6 +17,7 @@ class QTimer;
 namespace ember::friends {
 
 class Client;
+struct Found;
 
 class FriendsPage : public QWidget {
     Q_OBJECT
@@ -40,6 +43,8 @@ class FriendsPage : public QWidget {
     QWidget* makeSetup();
     QWidget* makeSignIn();
     QWidget* makeMain();
+    void showResults(const QString& text, const QVector<Found>& results);
+    void addFromSearch();
 
     Client* m_client;
     QStackedWidget* m_views;
@@ -49,6 +54,18 @@ class FriendsPage : public QWidget {
     QPushButton* m_signInBtn;
     QLabel* m_me;
     QLineEdit* m_addEdit;
+    QListWidget* m_results;
+    QPushButton* m_addBtn;
+    QTimer* m_searchTimer;
+    QCheckBox* m_findable;
+    QStackedWidget* m_emailSteps;
+    QLineEdit* m_emailEdit;
+    QLineEdit* m_codeEdit;
+    QLineEdit* m_nameEdit;
+    QLabel* m_codeSentTo;
+    QPushButton* m_sendCodeBtn;
+    QPushButton* m_codeBtn;
+    QPushButton* m_nameBtn;
     QListWidget* m_list;
     QStackedWidget* m_right;
     QLabel* m_chatTitle;

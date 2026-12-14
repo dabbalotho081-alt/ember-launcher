@@ -58,6 +58,12 @@ QString Client::explain(const QString& code)
         { "challenge_expired", tr("Sign-in took too long. Try again.") },
         { "sign_in_needed", tr("Your friends sign-in ended. Sign in again.") },
         { "empty", tr("Type a message first.") },
+        { "bad_email", tr("That email address doesn't look right.") },
+        { "wrong_code", tr("That code isn't right. Check the email and try again.") },
+        { "code_expired", tr("That code has run out. Ask for a new one.") },
+        { "name_taken", tr("Someone already has that name. Try another.") },
+        { "email_not_set_up", tr("Email sign-in isn't set up on this friends service yet. You can sign in with your Minecraft account instead.") },
+        { "email_failed", tr("The code email couldn't be sent. Try again in a minute.") },
     };
     return text.value(code, tr("Something went wrong with the friends service (%1).").arg(code));
 }
@@ -154,6 +160,14 @@ void Client::signIn(const Identity& who)
         return;
     }
 
+    if (who.name.startsWith('@')) {
+        // Email accounts only come back through a saved session; a new sign-in needs a code.
+        m_busy = false;
+        m_who = Identity{};
+        emit signedInChanged();
+        return;
+    }
+
     if (!who.microsoft) {
         const QJsonObject key = store.value("offline").toObject().value(who.name.toLower()).toObject();
         if (key.contains("id")) {
@@ -224,6 +238,11 @@ void Client::finishSignIn(const QJsonObject& body)
     QJsonObject sessions = s.value("sessions").toObject();
     sessions[m_server + "|" + m_who.key()] = m_token;
     s["sessions"] = sessions;
+    if (m_who.name.startsWith('@')) {
+        QJsonObject last = s.value("lastEmail").toObject();
+        last[m_server] = m_who.name.mid(1);
+        s["lastEmail"] = last;
+    }
     saveStore(s);
     m_me.id = body.value("id").toString();
     m_me.handle = body.value("handle").toString();
@@ -238,6 +257,165 @@ void Client::finishSignIn(const QJsonObject& body)
     m_timer.start();
     emit signedInChanged();
     poll();
+}
+
+void Client::emailStart(const QString& email)
+{
+    const QString e = email.trimmed();
+    if (!configured() || m_busy || e.isEmpty())
+        return;
+    m_busy = true;
+    emit signedInChanged();
+    call("POST", "/v1/email/start", { { "email", e } }, false, [this, e](int status, const QJsonObject& body) {
+        m_busy = false;
+        if (status == 200) {
+            m_pendingEmail = e;
+            m_ticket.clear();
+            emit notice(body.contains("devCode") ? tr("Test code: %1").arg(body["devCode"].toString())
+                                                 : tr("We sent a 6-digit code to %1. Check your spam folder too.").arg(e));
+        } else {
+            emit notice(status == 0 ? tr("Can't reach the friends service. Check your internet.") : explain(body["error"].toString()));
+        }
+        emit emailStepChanged();
+        emit signedInChanged();
+    });
+}
+
+void Client::emailVerify(const QString& code)
+{
+    if (m_pendingEmail.isEmpty() || m_busy)
+        return;
+    m_busy = true;
+    emit signedInChanged();
+    const QString e = m_pendingEmail;
+    call("POST", "/v1/email/verify", { { "email", e }, { "code", code.trimmed() } }, false, [this, e](int status, const QJsonObject& body) {
+        m_busy = false;
+        if (status != 200) {
+            const QString err = body["error"].toString();
+            if (err == "code_expired")
+                m_pendingEmail.clear();
+            emit notice(status == 0 ? tr("Can't reach the friends service. Check your internet.") : explain(err));
+            emit emailStepChanged();
+            emit signedInChanged();
+            return;
+        }
+        if (body["needName"].toBool()) {
+            m_ticket = body["ticket"].toString();
+            emit emailStepChanged();
+            emit signedInChanged();
+            return;
+        }
+        m_who = Identity{};
+        m_who.name = "@" + e.toLower();
+        m_pendingEmail.clear();
+        m_ticket.clear();
+        emit emailStepChanged();
+        finishSignIn(body);
+    });
+}
+
+void Client::emailChooseName(const QString& name)
+{
+    if (m_ticket.isEmpty() || m_busy)
+        return;
+    m_busy = true;
+    emit signedInChanged();
+    const QString e = m_pendingEmail;
+    call("POST", "/v1/email/name", { { "ticket", m_ticket }, { "name", name.trimmed() } }, false,
+         [this, e](int status, const QJsonObject& body) {
+             m_busy = false;
+             if (status != 200) {
+                 const QString err = body["error"].toString();
+                 if (err == "code_expired") {
+                     m_pendingEmail.clear();
+                     m_ticket.clear();
+                 }
+                 emit notice(status == 0 ? tr("Can't reach the friends service. Check your internet.") : explain(err));
+                 emit emailStepChanged();
+                 emit signedInChanged();
+                 return;
+             }
+             m_who = Identity{};
+             m_who.name = "@" + e.toLower();
+             m_pendingEmail.clear();
+             m_ticket.clear();
+             emit emailStepChanged();
+             finishSignIn(body);
+         });
+}
+
+void Client::emailCancel()
+{
+    m_pendingEmail.clear();
+    m_ticket.clear();
+    emit emailStepChanged();
+    emit signedInChanged();
+}
+
+bool Client::hasSavedEmail() const
+{
+    const QJsonObject s = loadStore();
+    const QString e = s.value("lastEmail").toObject().value(m_server).toString();
+    return !e.isEmpty() && s.value("sessions").toObject().contains(m_server + "|off:@" + e);
+}
+
+bool Client::resumeEmail()
+{
+    if (!hasSavedEmail() || signedIn() || m_busy)
+        return false;
+    Identity who;
+    who.name = "@" + loadStore().value("lastEmail").toObject().value(m_server).toString();
+    signIn(who);
+    return true;
+}
+
+void Client::search(const QString& text)
+{
+    const QString q = text.trimmed();
+    if (!signedIn() || q.size() < 2) {
+        emit searchResults(q, {});
+        return;
+    }
+    QUrlQuery query;
+    query.addQueryItem("q", q);
+    call("GET", "/v1/users/search?" + query.toString(QUrl::FullyEncoded), {}, true, [this, q](int status, const QJsonObject& body) {
+        QVector<Found> out;
+        if (status == 200)
+            for (const auto& v : body["results"].toArray()) {
+                const QJsonObject o = v.toObject();
+                out.push_back(Found{ o["id"].toString(), o["handle"].toString(), o["verified"].toBool(), o["relation"].toString() });
+            }
+        emit searchResults(q, out);
+    });
+}
+
+void Client::addFriendById(const QString& id, const QString& handle)
+{
+    if (!signedIn() || id.isEmpty())
+        return;
+    call("POST", "/v1/friends/request", { { "id", id } }, true, [this, handle](int status, const QJsonObject& body) {
+        if (status == 200) {
+            const QString r = body["result"].toString();
+            emit notice(r == "friends" ? tr("You and %1 are now friends.").arg(handle)
+                        : r == "already_friends" ? tr("You're already friends with %1.").arg(handle)
+                                                 : tr("Friend request sent to %1.").arg(handle));
+            poll();
+        } else {
+            emit notice(status == 0 ? tr("Can't reach the friends service.") : explain(body["error"].toString()));
+        }
+    });
+}
+
+void Client::setFindable(bool on)
+{
+    if (!signedIn() || on == m_findable)
+        return;
+    m_findable = on;
+    call("POST", "/v1/account/findable", { { "findable", on } }, true, [this](int status, const QJsonObject& body) {
+        if (status != 200)
+            emit notice(explain(body["error"].toString()));
+        poll();
+    });
 }
 
 bool Client::hasSavedSignIn(const Identity& who) const
@@ -256,6 +434,11 @@ void Client::signOut()
         QJsonObject sessions = s.value("sessions").toObject();
         sessions.remove(m_server + "|" + m_who.key());
         s["sessions"] = sessions;
+        if (m_who.name.startsWith('@')) {
+            QJsonObject last = s.value("lastEmail").toObject();
+            last.remove(m_server);
+            s["lastEmail"] = last;
+        }
         saveStore(s);
     }
     m_token.clear();
@@ -284,7 +467,7 @@ void Client::deleteAccount()
         }
         QJsonObject s = loadStore();
         QJsonObject off = s.value("offline").toObject();
-        if (!who.microsoft)
+        if (!who.microsoft && !who.name.startsWith('@'))
             off.remove(who.name.toLower());
         s["offline"] = off;
         saveStore(s);
@@ -335,6 +518,7 @@ void Client::applyState(const QJsonObject& st)
     m_me.id = me["id"].toString();
     m_me.handle = me["handle"].toString();
     m_me.verified = me["verified"].toBool();
+    m_findable = me["findable"].toBool(true);
     m_friends = people(st["friends"].toArray());
     m_incoming = people(st["incoming"].toArray());
     m_outgoing = people(st["outgoing"].toArray());

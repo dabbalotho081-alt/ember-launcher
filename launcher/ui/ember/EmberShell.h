@@ -42,6 +42,7 @@ struct ShellActions {
     QAction* skins = nullptr;
     QAction* textures = nullptr;
     QMenu* more = nullptr;  // folders, help and the rest of the classic menus
+    QMenu* accountMenu = nullptr;  // sign in, switch account, manage accounts
 };
 
 // The glowing banner behind the selected profile.

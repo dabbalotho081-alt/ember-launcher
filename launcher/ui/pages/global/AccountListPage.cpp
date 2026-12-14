@@ -84,11 +84,10 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
 
     updateButtonStates();
 
-    // Xbox authentication won't work without a client identifier, so disable the button if it is missing
-    if (~APPLICATION->capabilities() & Application::SupportsMSA) {
-        ui->actionAddMicrosoft->setVisible(false);
-        ui->actionAddMicrosoft->setToolTip(tr("No Microsoft Authentication client ID was set."));
-    }
+    // Ember: the button stays visible without a client ID. Pressing it explains how to register
+    // Ember's own app ID and asks for it before signing in.
+    if (~APPLICATION->capabilities() & Application::SupportsMSA)
+        ui->actionAddMicrosoft->setToolTip(tr("Set up Ember's own Microsoft sign-in, then add your account."));
 }
 
 AccountListPage::~AccountListPage()

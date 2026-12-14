@@ -32,6 +32,7 @@
 namespace ember {
 
 static const char* kShellStyle = R"(
+QPushButton#EmberAccount::menu-indicator { image: none; width: 0; }
 #EmberShell { background-color: #18181b; }
 #EmberSide { background-color: #131316; border-right: 1px solid #232327; }
 #EmberWordmark { color: #f4f4f5; font-size: 16px; font-weight: 700; letter-spacing: 1px; }
@@ -488,7 +489,9 @@ QWidget* Shell::makeSideBar(const QIcon& logo)
     m_account->setObjectName("EmberAccount");
     m_account->setIconSize(QSize(20, 20));
     m_account->setCursor(Qt::PointingHandCursor);
-    if (m_actions.accounts)
+    if (m_actions.accountMenu)
+        m_account->setMenu(m_actions.accountMenu);
+    else if (m_actions.accounts)
         connect(m_account, &QPushButton::clicked, m_actions.accounts, &QAction::trigger);
     col->addWidget(m_account);
     return side;

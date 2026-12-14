@@ -273,8 +273,8 @@ bool askForEmberClientID(QWidget* parent)
         "addresses:<br><code>emberlauncher://oauth/microsoft</code><br><code>http://localhost</code></li>"
         "<li>On the same page, turn on <b>Allow public client flows</b>.</li>"
         "<li>Copy the app's <b>Application (client) ID</b>.</li>"
-        "<li>Send that ID to Mojang with their <b>Java Edition Game Service API</b> review form. "
-        "Sign-in only works after Mojang approves it.</li>"
+        "<li>Send that ID to Mojang with their review form at <b>aka.ms/mce-reviewappid</b>. "
+        "Sign-in only works after Mojang approves it. Until then, Minecraft refuses the ID and Ember says so.</li>"
         "<li>Paste the ID below. You can change it later under Settings &gt; APIs.</li>"
         "</ol>"));
     layout->addWidget(steps);

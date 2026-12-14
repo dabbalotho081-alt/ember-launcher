@@ -100,6 +100,7 @@
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/MSALoginDialog.h"
 #include "ui/ember/EmberShell.h"
 #include "ui/ember/PrismBridge.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
@@ -356,6 +357,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         more->addSeparator();
         more->addAction(ui->actionCheckUpdate);
         sa.more = more;
+        auto accountMenu = new QMenu(this);
+        connect(accountMenu, &QMenu::aboutToShow, this, [this, accountMenu] {
+            accountMenu->clear();
+            accountMenu->addAction(tr("Sign in with Microsoft..."), this, &MainWindow::emberSignIn);
+            accountMenu->addSeparator();
+            accountMenu->addActions(ui->accountsMenu->actions());  // your accounts, skins, manage accounts
+        });
+        sa.accountMenu = accountMenu;
         m_emberShell = new ember::Shell(view, sa, APPLICATION->logo(), ui->centralWidget);
         ui->horizontalLayout->addWidget(m_emberShell);
         connect(m_emberShell, &ember::Shell::profileChosen, this, &MainWindow::setSelectedInstanceById);
@@ -2128,6 +2137,18 @@ void MainWindow::emberGetMods()
         model->update();
     }
     dialog->deleteLater();
+}
+
+// Ember's own Microsoft sign-in: device code or browser, then Xbox Live, XSTS and Minecraft, with
+// Ember's own app ID. The new account becomes the one Play uses.
+void MainWindow::emberSignIn()
+{
+    auto account = MSALoginDialog::newAccount(this);
+    if (!account)
+        return;
+    APPLICATION->updateCapabilities();
+    APPLICATION->accounts()->addAccount(account);
+    APPLICATION->accounts()->setDefaultAccount(account);
 }
 
 void MainWindow::emberApplyLook()

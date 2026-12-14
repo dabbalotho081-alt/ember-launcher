@@ -56,6 +56,16 @@ void LauncherLoginStep::onRequestDone(QByteArray* response)
     qCDebug(authCredentials()) << *response;
     if (m_request->error() != QNetworkReply::NoError) {
         qWarning() << "Reply error:" << m_request->error();
+        // Ember: Minecraft's services refuse Microsoft app IDs that Mojang hasn't approved yet, with a
+        // 403 and "Invalid app registration". Say so plainly instead of a bare network error.
+        if (m_request->replyStatusCode() == 403 || response->contains("Invalid app registration")) {
+            emit finished(AccountTaskState::STATE_FAILED_SOFT,
+                          tr("Microsoft signed you in, but Minecraft refused Ember's app ID because Mojang hasn't approved it yet.\n\n"
+                             "Send the Application (client) ID from Settings > APIs to Mojang with their review form "
+                             "(https://aka.ms/mce-reviewappid) and try again once they approve it. Until then you can play "
+                             "with Play with Prism sign-in, or the ember_player offline profile."));
+            return;
+        }
         if (Net::isApplicationError(m_request->error()) && !Net::isServerError(m_request->error())) {
             emit finished(AccountTaskState::STATE_FAILED_SOFT,
                           tr("Failed to get Minecraft access token: %1").arg(m_request->errorString()));

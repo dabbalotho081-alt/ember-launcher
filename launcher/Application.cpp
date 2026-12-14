@@ -672,6 +672,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("EmberLsFlowScale", 100);
         m_settings->registerSetting("EmberLsPerformance", false);
         m_settings->registerSetting("EmberLsDrawFps", true);
+        m_settings->registerSetting("EmberAutoUpdate", true);
+        m_settings->registerSetting("EmberSkippedBuild", 0);
         m_settings->registerSetting("EmberAutoMemoryMigrated", false);
         m_settings->registerSetting("EmberTellFriendsWhenHosting", true);
         m_settings->registerSetting("EmberOfflineJoin", false);

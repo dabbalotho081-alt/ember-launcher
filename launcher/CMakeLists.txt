@@ -869,6 +869,8 @@ SET(LAUNCHER_SOURCES
     ui/ember/OfflineSkinDialog.cpp
     ui/ember/LosslessScaling.cpp
     ui/ember/LosslessScaling.h
+    ui/ember/EmberUpdater.cpp
+    ui/ember/EmberUpdater.h
     ui/ember/OfflineSkinDialog.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h
@@ -1582,3 +1584,6 @@ if(CLANG_FORMAT)
 else()
     message(WARNING "Unable to find `clang-format`. Not creating custom target")
 endif()
+
+# Ember: the CI build number, which Ember's updater compares with its GitHub release.
+set_source_files_properties(ui/ember/EmberUpdater.cpp PROPERTIES COMPILE_DEFINITIONS "EMBER_BUILD=${Launcher_EMBER_BUILD}")

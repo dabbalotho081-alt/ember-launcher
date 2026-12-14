@@ -195,6 +195,9 @@ set(Launcher_VERSION_NAME4_COMMA "${Launcher_VERSION_MAJOR},${Launcher_VERSION_M
 # Build platform.
 set(Launcher_BUILD_PLATFORM "unknown" CACHE STRING "A short string identifying the platform that this build was built for. Only used to display in the about dialog.")
 
+# Ember build number from CI (0 for a build made by hand, which never updates itself)
+set(Launcher_EMBER_BUILD "0" CACHE STRING "Ember build number for the Ember updater.")
+
 # Github repo URL with releases for updater
 set(Launcher_UPDATER_GITHUB_REPO "" CACHE STRING "Base github URL for the updater.")
 

@@ -98,6 +98,7 @@ class Index;
 class Application : public QApplication {
     Q_OBJECT
    public:
+    size_t runningInstances() const { return m_runningInstances; }
     enum Status : std::uint8_t { StartingUp, Failed, Succeeded, Initialized };
 
     enum Capability : std::uint8_t {

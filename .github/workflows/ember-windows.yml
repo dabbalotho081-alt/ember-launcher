@@ -40,7 +40,7 @@ jobs:
 
       - name: Build the profiles (mods checked by sha512)
         run: |
-          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-0.10.jar
+          python3 -I tools/ember/make_seed.py ember-seed ember-hud-mod/build/libs/ember-client-0.11.jar
           find ember-seed -type f | sort
 
       - uses: actions/upload-artifact@v7
@@ -83,7 +83,8 @@ jobs:
             -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
             -D Launcher_WARNING_AS_ERROR=OFF \
             -D Launcher_MSA_CLIENT_ID="$MSA_CLIENT_ID" \
-            -D Launcher_CURSEFORGE_API_KEY="$CURSEFORGE_API_KEY"
+            -D Launcher_CURSEFORGE_API_KEY="$CURSEFORGE_API_KEY" \
+            -D Launcher_EMBER_BUILD="${{ github.run_number }}"
 
       - name: Build
         run: cmake --build --preset "$CMAKE_PRESET" --config Release
@@ -207,5 +208,5 @@ jobs:
           ls -l
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest EmberLauncher-Setup.exe EmberLauncher-Windows-Portable.zip \
-            --title "Ember Launcher (latest build)" \
+            --title "Ember Launcher build ${{ github.run_number }}" \
             --notes "Windows installer and portable zip, built from main. Includes the Ember profiles: Minecraft 26.2 (Max, default), 26.4, 1.21.11 and 1.8.9 PvP."

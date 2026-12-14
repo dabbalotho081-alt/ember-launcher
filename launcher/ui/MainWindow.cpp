@@ -122,6 +122,7 @@
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/ember/OfflineSkinDialog.h"
 #include "ui/ember/LosslessScaling.h"
+#include "ui/ember/EmberUpdater.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -370,7 +371,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         // Lossless Scaling is a separate paid app; Ember only sets up its profile and starts it with the game.
         connect(more->addAction(tr("Lossless Scaling...")), &QAction::triggered, this, [this] { ember::lossless::showSettings(this); });
         more->addSeparator();
-        more->addAction(ui->actionCheckUpdate);
+        connect(more->addAction(tr("Check for updates")), &QAction::triggered, this, [this] { ember::updater::check(this, true); });
         sa.more = more;
         auto accountMenu = new QMenu(this);
         connect(accountMenu, &QMenu::aboutToShow, this, [this, accountMenu] {
@@ -430,6 +431,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(m_friends, &ember::friends::Client::changed, this, [this] { m_emberShell->setFriendsBadge(m_friends->unreadTotal()); });
         // Signed in with email before: come back signed in, so invites and messages arrive.
         QTimer::singleShot(1500, m_friends, [this] { m_friends->resumeEmail(); });
+        // Look for a new Ember build a few seconds after opening.
+        QTimer::singleShot(4000, this, [this] { ember::updater::check(this, false); });
 
         // Hosting: options on the Multiplayer page, and telling friends when the world opens.
         m_emberShell->setHostingOptions(APPLICATION->settings()->get("EmberTellFriendsWhenHosting").toBool(),

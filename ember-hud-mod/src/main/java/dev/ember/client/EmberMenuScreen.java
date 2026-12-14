@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  */
 public final class EmberMenuScreen extends Screen {
     private enum Tab {
-        HUD("HUD"), INFO("Info"), MAP("Map"), PVP("PvP"), LOOK("Look"), MODS("Mods");
+        HUD("HUD"), INFO("Info"), MAP("Map"), PVP("PvP"), VIDEO("Video"), LOOK("Look"), MODS("Mods");
 
         final String label;
 
@@ -223,6 +223,30 @@ public final class EmberMenuScreen extends Screen {
                     o.save();
                 })));
             }
+            case VIDEO -> {
+                if (Upscaling.available()) {
+                    l.add(new Line(toggle("FSR upscaling", Upscaling::enabled, Upscaling::setEnabled),
+                            cycle("Quality", qualityNames(), Upscaling::qualityIndex, Upscaling::setQualityIndex)));
+                    List<String> methods = Upscaling.methodNames();
+                    if (methods.size() > 1) {
+                        l.add(line(cycle("FSR version", methods.toArray(new String[0]), Upscaling::methodIndex,
+                                Upscaling::setMethodIndex)));
+                    }
+                    for (ModSettings.Entry e : ModSettings.all()) {
+                        if (e.id().equals("super_resolution") && e.hasSettings()) {
+                            l.add(line(action("More upscaling settings...", () -> {
+                                EmberConfig.save();
+                                Screen s = ModSettings.open(e, this);
+                                if (s != null) {
+                                    this.minecraft.gui.setScreen(s);
+                                }
+                            })));
+                        }
+                    }
+                } else {
+                    l.add(line(new Cell(() -> "FSR needs the Super Resolution mod", () -> {}, false)));
+                }
+            }
             case LOOK -> {
                 l.add(line(toggle("Panel behind HUD text", () -> c.showBackground, v -> c.showBackground = v)));
                 l.add(line(cycle("Text color", EmberConfig.TEXT_COLOR_NAMES,
@@ -271,6 +295,15 @@ public final class EmberMenuScreen extends Screen {
             }
         }
         return l;
+    }
+
+    private static String[] qualityNames() {
+        String[] names = new String[Upscaling.QUALITY.length];
+        for (int i = 0; i < names.length; i++) {
+            int q = Upscaling.QUALITY[i];
+            names[i] = q + "%";
+        }
+        return names;
     }
 
     private static Line line(Cell main) {

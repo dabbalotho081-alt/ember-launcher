@@ -53,6 +53,8 @@ public final class EmberConfig {
     public boolean showTotems = true;
     /** A warning above the hotbar when a piece of armor is almost broken. */
     public boolean armorWarning = true;
+    /** Ember has set FSR up once (picked FSR, 67%, left off). */
+    public boolean upscalingSetUp = false;
     /** Max brightness is on; savedGamma is the brightness to go back to. */
     public boolean brightMode = false;
     public double savedGamma = 0.5;

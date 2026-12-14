@@ -55,6 +55,10 @@ public final class EmberConfig {
     public boolean armorWarning = true;
     /** Ember has set FSR up once (picked FSR, 67%, left off). */
     public boolean upscalingSetUp = false;
+    /** Ember has set frame generation up once (left off, only when needed). */
+    public boolean frameGenSetUp = false;
+    /** Anti-lag: the game waits for the graphics card before starting each frame. */
+    public boolean antiLag = false;
     /** Max brightness is on; savedGamma is the brightness to go back to. */
     public boolean brightMode = false;
     public double savedGamma = 0.5;

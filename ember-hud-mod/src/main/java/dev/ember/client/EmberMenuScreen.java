@@ -246,6 +246,13 @@ public final class EmberMenuScreen extends Screen {
                 } else {
                     l.add(line(new Cell(() -> "FSR needs the Super Resolution mod", () -> {}, false)));
                 }
+                if (FrameGen.available()) {
+                    l.add(new Line(cycle("Frame generation", FrameGen.MODE_NAMES, FrameGen::modeIndex, FrameGen::setModeIndex),
+                            toggle("Only when needed", FrameGen::onlyWhenNeeded, FrameGen::setOnlyWhenNeeded)));
+                } else {
+                    l.add(line(new Cell(() -> "Frame generation needs the Blend Frames mod", () -> {}, false)));
+                }
+                l.add(line(toggle(AntiLag.works() ? "Anti-lag" : "Anti-lag (OpenGL only)", () -> c.antiLag, v -> c.antiLag = v)));
             }
             case LOOK -> {
                 l.add(line(toggle("Panel behind HUD text", () -> c.showBackground, v -> c.showBackground = v)));

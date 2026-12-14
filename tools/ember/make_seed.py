@@ -35,9 +35,11 @@ MODS_26_2 = [
     m("LQ3K71Q1/versions/Sv2umZQf/dynamic-fps-3.11.11%2Bminecraft-26.2.0-fabric.jar", 190167, "bbd98e33eec00923313e84205462b9891b183cda4badfc1299be47d90f49b870fa361470535931a411c2f5119e0f91929e145e40404ff6886ea857c74d352d37"),
     # Faster, lighter networking code (helps on servers).
     m("fQEb0iXm/versions/5WeL0Nkz/krypton-0.3.1.jar", 268842, "b8d9af34cd0050493afb8a6232cb8f785daa9d8887b7045f6e6a53c6bb9b5ffc4318fd9b0347a940eacfeba4773f10cb80ae0be1e79ce4c1888f96eda21e564e"),
-    # Small client-side render and tick optimizations.
     # FSR upscaling (AMD FidelityFX Super Resolution), switched on and off in Ember options > Video.
     m("Hf3Qz2H3/versions/Db25CEsf/super_resolution-fabric-26.2-0.9.3-alpha.2%2Bopengl.jar", 27481582, "0abbb7a3ac9ef37a8a43ba60c0e5c8a82ea881422308778fe657d9371ddcf9ade7d86aaa5480058fa9ee1894d7684a56b589787553d6793f8f98ffa6ee399bc8"),
+    # Frame generation on any graphics card (Blend Frames, MIT), switched in Ember options > Video.
+    m("SobovMmh/versions/zyx5hXCv/blend-frames-fabric-26.2-1.7.2.jar", 45126, "ffa7c59db9d5dc449c101ea8e3073a618c824f84b80557659d9a79ccc0fc8a08d50efbd211a122b4b6f3d7fd5310f7ed95bb249b45371c4690d3fccbd1f0b680"),
+    # Small client-side render and tick optimizations.
     m("g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar", 75769, "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"),
 ]
 

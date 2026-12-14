@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "ui/ember/OfflineSkinDialog.h"
+#include "ui/ember/LosslessScaling.h"
 #include <QRegularExpression>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -663,6 +664,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("EmberOfflineNoteShown", false);
         m_settings->registerSetting("EmberFriendsServer", QString());
         m_settings->registerSetting("EmberAutoMemory", true);
+        m_settings->registerSetting("EmberLosslessScaling", false);
+        m_settings->registerSetting("EmberLsAutoScale", true);
+        m_settings->registerSetting("EmberLsMode", "FIXED");
+        m_settings->registerSetting("EmberLsMultiplier", 2);
+        m_settings->registerSetting("EmberLsTarget", 120);
+        m_settings->registerSetting("EmberLsFlowScale", 100);
+        m_settings->registerSetting("EmberLsPerformance", false);
+        m_settings->registerSetting("EmberLsDrawFps", true);
         m_settings->registerSetting("EmberAutoMemoryMigrated", false);
         m_settings->registerSetting("EmberTellFriendsWhenHosting", true);
         m_settings->registerSetting("EmberOfflineJoin", false);
@@ -1617,6 +1626,8 @@ void Application::emberWriteHostingConfig(MinecraftInstance* instance, Minecraft
     }
     // The offline account's skin, for the Ember Client mod to show on your own player.
     ember::offlineskin::writeForLaunch(instance->gameRoot(), account);
+    // Lossless Scaling, if you turned on "Start Lossless Scaling with the game" and have it installed.
+    ember::lossless::prepareLaunch(instance->gameRoot());
 }
 
 bool Application::launch(MinecraftInstance* instance,

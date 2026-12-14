@@ -121,6 +121,7 @@
 #include "tasks/ConcurrentTask.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/ember/OfflineSkinDialog.h"
+#include "ui/ember/LosslessScaling.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -365,6 +366,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         auto more = new QMenu(this);
         more->addMenu(ui->foldersMenu);
         more->addMenu(ui->helpMenu);
+        more->addSeparator();
+        // Lossless Scaling is a separate paid app; Ember only sets up its profile and starts it with the game.
+        connect(more->addAction(tr("Lossless Scaling...")), &QAction::triggered, this, [this] { ember::lossless::showSettings(this); });
         more->addSeparator();
         more->addAction(ui->actionCheckUpdate);
         sa.more = more;

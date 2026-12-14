@@ -252,7 +252,9 @@ public final class EmberMenuScreen extends Screen {
                 } else {
                     l.add(line(new Cell(() -> "FSR needs the Super Resolution mod", () -> {}, false)));
                 }
-                if (FrameGen.available()) {
+                if (LosslessLink.active()) {
+                    l.add(line(new Cell(() -> "Frame generation: Lossless Scaling (set in the launcher)", () -> {}, false)));
+                } else if (FrameGen.available()) {
                     l.add(new Line(cycle("Frame generation", FrameGen.MODE_NAMES, FrameGen::modeIndex, FrameGen::setModeIndex),
                             toggle("Only when needed", FrameGen::onlyWhenNeeded, FrameGen::setOnlyWhenNeeded)));
                 } else {

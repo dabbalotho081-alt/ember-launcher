@@ -70,6 +70,7 @@ public final class EmberClient implements ClientModInitializer {
             Combat.tick(client);
             Upscaling.firstRun(EmberConfig.get());
             FrameGen.firstRun(EmberConfig.get());
+            LosslessLink.tick(client);
             Waypoints.tick(client);
             Minimap.tick(client);
             EmberHud.tick(client);

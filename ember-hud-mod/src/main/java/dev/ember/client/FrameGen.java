@@ -60,6 +60,18 @@ final class FrameGen {
         }
     }
 
+    /** Off for this session only (not saved), while Lossless Scaling adds the frames instead. */
+    static void pauseForSession() {
+        if (!available()) {
+            return;
+        }
+        try {
+            setField("mode", mode("OFF"));
+        } catch (Throwable t) {
+            EmberClient.LOGGER.warn("Couldn't pause frame generation", t);
+        }
+    }
+
     static int modeIndex() {
         try {
             Object m = field("mode").get(null);

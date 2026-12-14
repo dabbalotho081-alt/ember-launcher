@@ -224,7 +224,13 @@ public final class EmberMenuScreen extends Screen {
                 })));
             }
             case VIDEO -> {
-                if (Upscaling.available()) {
+                l.add(line(new Cell(() -> "Graphics: " + GpuInfo.name(), () -> {}, false)));
+                if (!GpuInfo.estimate().isEmpty()) {
+                    l.add(line(new Cell(GpuInfo::estimate, () -> {}, false)));
+                }
+                if (Upscaling.available() && !GpuInfo.fsrCapable()) {
+                    l.add(line(new Cell(() -> "FSR needs OpenGL 4.3, which this card lacks", () -> {}, false)));
+                } else if (Upscaling.available()) {
                     l.add(new Line(toggle("FSR upscaling", Upscaling::enabled, Upscaling::setEnabled),
                             cycle("Quality", qualityNames(), Upscaling::qualityIndex, Upscaling::setQualityIndex)));
                     List<String> methods = Upscaling.methodNames();
@@ -253,6 +259,9 @@ public final class EmberMenuScreen extends Screen {
                     l.add(line(new Cell(() -> "Frame generation needs the Blend Frames mod", () -> {}, false)));
                 }
                 l.add(line(toggle(AntiLag.works() ? "Anti-lag" : "Anti-lag (OpenGL only)", () -> c.antiLag, v -> c.antiLag = v)));
+                if (GpuInfo.afmfCapable()) {
+                    l.add(line(new Cell(() -> "Also: AMD Fluid Motion Frames in AMD Software", () -> {}, false)));
+                }
             }
             case LOOK -> {
                 l.add(line(toggle("Panel behind HUD text", () -> c.showBackground, v -> c.showBackground = v)));

@@ -65,6 +65,7 @@ public final class EmberClient implements ClientModInitializer {
                     client.gui.setScreen(new WaypointScreen(null));
                 }
             }
+            GpuInfo.tick(client, EmberConfig.get());
             OfflineSkin.tick(client);
             Combat.tick(client);
             Upscaling.firstRun(EmberConfig.get());

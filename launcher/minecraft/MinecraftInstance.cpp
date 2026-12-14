@@ -40,6 +40,9 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "QObjectPtr.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -597,7 +600,16 @@ QStringList MinecraftInstance::javaArguments()
     args << "-Duser.language=en";
 
     // custom args go first. we want to override them if we have our own here.
-    args.append(extraArguments());
+    QStringList extra = extraArguments();
+    // Ember: the bundled profiles use ZGC. With automatic memory on a CPU with 4 or fewer threads,
+    // use G1 instead, which leaves more of the CPU to the game.
+    if (APPLICATION->settings()->get("EmberAutoMemory").toBool() && SysInfo::emberFewCpuThreads() &&
+        extra.contains("-XX:+UseZGC")) {
+        extra.removeAll("-XX:+UseZGC");
+        extra.removeAll("-XX:+ZGenerational");
+        extra << "-XX:+UseG1GC" << "-XX:MaxGCPauseMillis=40";
+    }
+    args.append(extra);
 
     // OSX dock icon and name
 #ifdef Q_OS_MACOS
@@ -637,6 +649,16 @@ QStringList MinecraftInstance::javaArguments()
         SysInfo::emberAutoMaxMemMiB() > 0) {
         min = SysInfo::emberAutoMinMemMiB();
         max = SysInfo::emberAutoMaxMemMiB();
+        // Integrated graphics (Intel Iris Xe or UHD, AMD Radeon Graphics) use the PC's own RAM as video
+        // memory. The Ember mod writes config/ember-gpu.json after the first start; when it says the
+        // card is integrated, keep the game to 4 GB so Windows and the graphics have room.
+        if (QFile gpuFile(FS::PathCombine(gameRoot(), "config", "ember-gpu.json")); gpuFile.open(QIODevice::ReadOnly)) {
+            const auto gpu = QJsonDocument::fromJson(gpuFile.readAll()).object();
+            if (gpu.value("integrated").toBool()) {
+                max = qMin(max, 4096);
+                min = qMin(min, max / 2);
+            }
+        }
         // Versions before 1.13 gain nothing past 4 GB.
         const QString mc = m_components->getComponentVersion("net.minecraft");
         const auto parts = mc.split('.');

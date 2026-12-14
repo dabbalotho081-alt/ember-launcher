@@ -38,6 +38,7 @@
  */
 
 #include <QString>
+#include <QThread>
 
 #include "HardwareInfo.h"
 
@@ -117,6 +118,14 @@ int emberAutoMinMemMiB()
 {
     const int max = emberAutoMaxMemMiB();
     return HardwareInfo::totalRamMiB() >= 16 * 1024 ? max : qMax(512, max / 2);
+}
+
+// ZGC runs its collector on its own threads next to the game. On a CPU with only 4 threads that
+// takes time away from the game, so Ember uses G1 there instead.
+bool emberFewCpuThreads()
+{
+    const int threads = QThread::idealThreadCount();
+    return threads > 0 && threads <= 4;
 }
 
 QString getSupportedJavaArchitecture()

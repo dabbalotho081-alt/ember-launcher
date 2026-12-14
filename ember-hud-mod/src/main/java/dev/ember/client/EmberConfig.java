@@ -59,6 +59,8 @@ public final class EmberConfig {
     public boolean frameGenSetUp = false;
     /** Anti-lag: the game waits for the graphics card before starting each frame. */
     public boolean antiLag = false;
+    /** Ember has suited render and simulation distance to this graphics card once. */
+    public boolean gpuTierApplied = false;
     /** Max brightness is on; savedGamma is the brightness to go back to. */
     public boolean brightMode = false;
     public double savedGamma = 0.5;

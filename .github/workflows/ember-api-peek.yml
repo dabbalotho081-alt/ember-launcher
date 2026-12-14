@@ -1,11 +1,11 @@
 name: Ember mod API check
 
-# Prints the shape of a few Minecraft classes, so the Ember mod's code can match this version.
+# Lists the newest Modrinth version of each bundled mod and the Fabric Loader each one needs.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/ember-api-peek.yml']
+    paths: ['.github/workflows/ember-api-peek.yml', 'tools/ember/mod_report.py']
 
 permissions:
   contents: read
@@ -15,21 +15,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 25
-          cache: gradle
-      - name: Fetch Minecraft through Loom
-        working-directory: ember-hud-mod
-        run: |
-          chmod +x gradlew
-          for i in 1 2 3; do ./gradlew compileJava --no-daemon -q && break; sleep 60; done
-      - name: Frame loop methods
-        run: |
-          JAR=$(find ~/.gradle ember-hud-mod/.gradle -name 'minecraft-*.jar' -size +5M 2>/dev/null | grep -v sources | grep -i -E 'merged|client|common' | head -1)
-          echo "JAR=$JAR"
-          javap -cp "$JAR" -p net.minecraft.client.Minecraft | grep -i -E 'void run|runTick|renderFrame|tick\(|frame|present|flip|updateDisplay|limit' | head -40
-          javap -cp "$JAR" -p com.mojang.blaze3d.platform.Window | grep -i -E 'updateDisplay|swap|present|frame|vsync' | head -20
-          unzip -l "$JAR" | awk '{print $4}' | grep -i -E 'blaze3d/(opengl|vulkan|systems)/' | grep -v '\$' | head -60
-          javap -cp "$JAR" -p -c net.minecraft.client.Minecraft | grep -E 'Method .*(runTick|run)\(|invoke.*(updateDisplay|present|flip|limitDisplayFPS|GpuSurface|swap)' | head -40
+      - name: Newest mods and the Fabric Loader they need
+        run: python3 -I tools/ember/mod_report.py

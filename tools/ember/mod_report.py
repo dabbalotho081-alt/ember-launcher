@@ -44,7 +44,21 @@ print("FABRIC LOADER (newest first):", [(l["version"], l.get("stable")) for l in
 
 src = open("tools/ember/make_seed.py", encoding="utf-8").read()
 extra = {}
+shaders = [a.split(":", 1)[1] for a in sys.argv[1:] if a.startswith("shader:")]
+for slug in shaders:
+    try:
+        info = json.loads(get(f"https://api.modrinth.com/v2/project/{slug}"))
+        vs = json.loads(get(f"https://api.modrinth.com/v2/project/{slug}/version"))
+        v = vs[0] if vs else {}
+        print(f"SHADER {slug}: [{info.get('title')}] type {info.get('project_type')} license {info.get('license', {}).get('id')} "
+              f"downloads {info.get('downloads')} newest {v.get('version_number')} loaders {v.get('loaders')} "
+              f"games {v.get('game_versions', [])[-4:]} files {[f['filename'] for f in v.get('files', [])][:2]} "
+              f"size {[f['size'] for f in v.get('files', [])][:1]}")
+    except Exception as e:
+        print(f"SHADER {slug}: LOOKUP FAILED {e}")
 for arg in sys.argv[1:]:
+    if arg.startswith("shader:"):
+        continue
     slug, gv = arg.split(":")
     extra.setdefault(gv, []).append(slug)
 only_extra = bool(extra)

@@ -26,6 +26,27 @@ jobs:
           java-version: 25
           cache: gradle
 
+      # Maven Central often answers "too many requests" to CI. Send every request for it, including the ones
+      # Loom adds by itself, to Google's copy of Maven Central instead.
+      - name: Use the Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/ember-mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def swap = { repos ->
+              repos.withType(MavenArtifactRepository).configureEach { r ->
+                  if (r.url.toString().startsWith('https://repo.maven.apache.org') || r.url.toString().startsWith('https://repo1.maven.org')) {
+                      r.url = mirror
+                  }
+              }
+          }
+          settingsEvaluated { s -> swap(s.pluginManagement.repositories) }
+          allprojects { p ->
+              swap(p.buildscript.repositories)
+              swap(p.repositories)
+          }
+          GRADLE
+
       - name: Build the Ember HUD mod
         working-directory: ember-hud-mod
         run: |

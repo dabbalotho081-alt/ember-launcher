@@ -1,19 +1,90 @@
-name: Ember mod API check
-
-# Lists the newest Modrinth version of each bundled mod and the Fabric Loader each one needs.
+name: Ember API peek
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['.github/workflows/ember-api-peek.yml', 'tools/ember/mod_report.py']
-
-permissions:
-  contents: read
-
+    branches: [ember-peek]
 jobs:
   peek:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Newest mods and the Fabric Loader they need
-        run: python3 -I tools/ember/mod_report.py AANobbMI:26.4 mOgUt4GM:26.4 PtjYWJkn:26.4 Bh37bMuy:26.4 codAaoxh:26.4 GNxdLCoP:26.4 eXts2L7r:26.4 LQ3K71Q1:26.4 fQEb0iXm:26.4 Hf3Qz2H3:26.4 SobovMmh:26.4 g96Z4WVZ:26.4 Ps1zyz6x:26.4 9s6osm5g:26.4 x1hIzbuY:26.4 QwxR6Gcd:26.4 EsAfCjCV:26.4 aC3cM3Vq:26.4 Wnxd13zP:26.4 8shC1gFX:26.4 YL57xq9U:26.4 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Use the Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/ember-mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def swap = { repos ->
+              repos.withType(MavenArtifactRepository).configureEach { r ->
+                  if (r.url.toString().startsWith('https://repo.maven.apache.org') || r.url.toString().startsWith('https://repo1.maven.org')) {
+                      r.url = mirror
+                  }
+              }
+          }
+          settingsEvaluated { s -> swap(s.pluginManagement.repositories) }
+          allprojects { p ->
+              swap(p.buildscript.repositories)
+              swap(p.repositories)
+          }
+          GRADLE
+
+      - name: Build the Ember HUD mod
+        working-directory: ember-hud-mod
+        run: |
+          chmod +x gradlew
+          # Maven Central sometimes answers "too many requests"; wait and try again.
+          for i in 1 2 3 4; do
+            ./gradlew build --no-daemon && break
+            if [ "$i" = 4 ]; then exit 1; fi
+            sleep $((i * 90))
+          done
+          ls -l build/libs
+          mkdir -p ../ember-jars
+          cp build/libs/ember-client-0.21.jar ../ember-jars/
+
+      # The same client, built against Minecraft 26.4 for the 26.4 profile. If 26.4 changed something the
+      # client uses, this step fails on its own and the 26.4 profile ships without the Ember client.
+      - name: Build the Ember client for 26.4
+        id: client264
+        continue-on-error: true
+        working-directory: ember-hud-mod
+        run: |
+          # 26.4 needs a newer Loom than the 26.2 build uses; take the newest one Fabric has published.
+          LOOM=$(curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml \
+            | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p')
+          echo "Loom for 26.4: ${LOOM:-unknown}"
+          # That Loom needs a newer Gradle too; use the current release for this build only.
+          GRADLE=$(curl -fsSL https://services.gradle.org/versions/current | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          echo "Gradle for 26.4: ${GRADLE:-unknown}"
+          if [ -n "$GRADLE" ]; then
+            sed -i "s#gradle-[0-9.]*-bin.zip#gradle-${GRADLE}-bin.zip#" gradle/wrapper/gradle-wrapper.properties
+            sed -i '/^distributionSha256Sum/d' gradle/wrapper/gradle-wrapper.properties
+          fi
+          for i in 1 2 3; do
+            ./gradlew clean build --no-daemon -Pminecraft_version=26.4 -Pfabric_api_version=0.169.4+26.4 \
+              ${LOOM:+-Ploom_version=$LOOM} -Pminecraft_dep=~26.4 -Parchives_base_name=ember-client-mc26.4 && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            sleep $((i * 90))
+          done
+          cp build/libs/ember-client-mc26.4-0.21.jar ../ember-jars/
+
+      - name: Build the Ember client for 1.21.11
+        id: client12111
+        continue-on-error: true
+        working-directory: ember-hud-mod/legacy-1.21.11
+        run: |
+          # 1.21.11 is obfuscated, so this is a separate build that remaps the shared code (see its build.gradle).
+          chmod +x gradlew
+          for i in 1 2 3; do
+            ./gradlew clean build --no-daemon && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            sleep $((i * 90))
+          done
+          cp build/libs/ember-client-mc1.21.11-0.21.jar ../../ember-jars/
+
+      - name: Results
+        shell: bash
+        if: always()
+        run: ls -l ember-jars

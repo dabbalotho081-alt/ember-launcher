@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.ember.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["CameraMixin", "ClientInputAccessor", "EntityTurnMixin", "FrameLatencyMixin", "KeyboardInputMixin",
+  "client": ["CameraMixin", "ClientInputAccessor", "EntityTurnMixin", "FrameLatencyMixin", "KeyboardInputMixin", "NameTagMixin",
     "OptionInstanceMixin", "OptionsMixin", "PlayerSkinMixin", "SecureProfileMixin"],
   "injectors": {
     "defaultRequire": 0

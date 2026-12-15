@@ -59,7 +59,7 @@ jobs:
           done
           ls -l build/libs
           mkdir -p ../ember-jars
-          cp build/libs/ember-client-0.19.jar ../ember-jars/
+          cp build/libs/ember-client-0.20.jar ../ember-jars/
 
       # The same client, built against Minecraft 26.4 for the 26.4 profile. If 26.4 changed something the
       # client uses, this step fails on its own and the 26.4 profile ships without the Ember client.
@@ -85,7 +85,7 @@ jobs:
             if [ "$i" = 3 ]; then exit 1; fi
             sleep $((i * 90))
           done
-          cp build/libs/ember-client-mc26.4-0.19.jar ../ember-jars/
+          cp build/libs/ember-client-mc26.4-0.20.jar ../ember-jars/
 
       - name: Build the Ember client for 1.21.11
         id: client12111
@@ -99,12 +99,12 @@ jobs:
             if [ "$i" = 3 ]; then exit 1; fi
             sleep $((i * 90))
           done
-          cp build/libs/ember-client-mc1.21.11-0.19.jar ../../ember-jars/
+          cp build/libs/ember-client-mc1.21.11-0.20.jar ../../ember-jars/
 
       - name: Build the profiles (mods checked by sha512)
         run: |
           ls -l ember-jars
-          python3 -I tools/ember/make_seed.py ember-seed ember-jars/ember-client-0.19.jar ember-jars/ember-client-mc26.4-0.19.jar ember-jars/ember-client-mc1.21.11-0.19.jar
+          python3 -I tools/ember/make_seed.py ember-seed ember-jars/ember-client-0.20.jar ember-jars/ember-client-mc26.4-0.20.jar ember-jars/ember-client-mc1.21.11-0.20.jar
           find ember-seed -type f | sort
 
       - uses: actions/upload-artifact@v7

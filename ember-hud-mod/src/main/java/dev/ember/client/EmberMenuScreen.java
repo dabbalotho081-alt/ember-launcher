@@ -195,6 +195,8 @@ public final class EmberMenuScreen extends Screen {
                 Options o = mc.options;
                 l.add(line(toggle("Combo counter", () -> c.showCombo, v -> c.showCombo = v)));
                 l.add(line(toggle("Reach display", () -> c.showReach, v -> c.showReach = v)));
+                l.add(new Line(toggle("Health on name tags", () -> c.nameTagHealth, v -> c.nameTagHealth = v),
+                        toggle("Armor", () -> c.nameTagArmor, v -> c.nameTagArmor = v)));
                 l.add(new Line(toggle("Zoom (hold C)", () -> c.zoomEnabled, v -> c.zoomEnabled = v),
                         cycle("Strength", new String[]{"2x", "4x", "6x", "8x"},
                                 () -> Math.max(0, c.zoomFactor / 2 - 1), i -> c.zoomFactor = (i + 1) * 2)));

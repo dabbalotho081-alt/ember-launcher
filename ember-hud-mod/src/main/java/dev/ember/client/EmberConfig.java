@@ -63,6 +63,8 @@ public final class EmberConfig {
     public boolean showTarget = false;
     public boolean showCompass = false;
     public boolean showPickups = true;
+    public boolean nameTagHealth = true;
+    public boolean nameTagArmor = true;
     public boolean showDayTime = true;
     public boolean showOtherDimension = true;
     public boolean compassWaypoints = true;

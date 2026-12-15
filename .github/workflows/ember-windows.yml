@@ -51,6 +51,13 @@ jobs:
           LOOM=$(curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml \
             | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p')
           echo "Loom for 26.4: ${LOOM:-unknown}"
+          # That Loom needs a newer Gradle too; use the current release for this build only.
+          GRADLE=$(curl -fsSL https://services.gradle.org/versions/current | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          echo "Gradle for 26.4: ${GRADLE:-unknown}"
+          if [ -n "$GRADLE" ]; then
+            sed -i "s#gradle-[0-9.]*-bin.zip#gradle-${GRADLE}-bin.zip#" gradle/wrapper/gradle-wrapper.properties
+            sed -i '/^distributionSha256Sum/d' gradle/wrapper/gradle-wrapper.properties
+          fi
           for i in 1 2 3; do
             ./gradlew clean build --no-daemon -Pminecraft_version=26.4 -Pfabric_api_version=0.169.4+26.4 \
               ${LOOM:+-Ploom_version=$LOOM} -Pminecraft_dep=~26.4 -Parchives_base_name=ember-client-mc26.4 && break

@@ -42,6 +42,8 @@ public final class EmberConfig {
     /** 0 small, 1 medium, 2 large. */
     public int minimapSize = 1;
     public boolean minimapWaypoints = true;
+    public boolean minimapEntities = true;
+    public boolean minimapEntityOutline = true;
     public boolean pauseMenuButton = true;
     public boolean showCombo = true;
     public boolean showReach = true;

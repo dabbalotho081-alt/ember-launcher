@@ -183,6 +183,8 @@ public final class EmberMenuScreen extends Screen {
                         cycle("Size", new String[]{"Small", "Medium", "Large"}, () -> c.minimapSize,
                                 i -> c.minimapSize = i)));
                 l.add(line(toggle("Waypoints on minimap", () -> c.minimapWaypoints, v -> c.minimapWaypoints = v)));
+                l.add(new Line(toggle("Creatures on minimap", () -> c.minimapEntities, v -> c.minimapEntities = v),
+                        toggle("Outline", () -> c.minimapEntityOutline, v -> c.minimapEntityOutline = v)));
                 l.add(line(toggle("Waypoints on screen", () -> c.showWaypoints, v -> c.showWaypoints = v)));
                 l.add(line(toggle("Death points", () -> c.deathWaypoints, v -> c.deathWaypoints = v)));
                 l.add(new Line(action("Waypoint list...", () -> {

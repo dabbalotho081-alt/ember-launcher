@@ -6,6 +6,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -122,6 +126,55 @@ final class Minimap {
         return (r << 16) | (g << 8) | b;
     }
 
+    /** Most creatures drawn in one frame, so a crowded farm can't slow the game down. */
+    private static final int MAX_CREATURES = 160;
+    /** Creatures further above or below you than this are left off, so the map isn't a cave radar. */
+    private static final int MAX_HEIGHT_DIFF = 24;
+
+    /**
+     * Draws a dot for each creature near you: other players white, hostile mobs red, animals green,
+     * fish, bats and the rest grey-blue. With the outline on, each dot has a dark ring so it stands out
+     * from grass, sand and snow.
+     */
+    private static void creatures(GuiGraphicsExtractor g, EmberConfig cfg, Minecraft mc, LocalPlayer player,
+                                  int cx, int cy, int halfBlocks) {
+        int drawn = 0;
+        double limit = halfBlocks - STEP;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == player || !(e instanceof LivingEntity) || e.isInvisible()) {
+                continue;
+            }
+            if (Math.abs(e.getY() - player.getY()) > MAX_HEIGHT_DIFF) {
+                continue;
+            }
+            double dx = e.getX() - originX;
+            double dz = e.getZ() - originZ;
+            if (Math.abs(dx) > limit || Math.abs(dz) > limit) {
+                continue;
+            }
+            int ex = cx + (int) Math.round(dx / STEP * CELL_PX);
+            int ey = cy + (int) Math.round(dz / STEP * CELL_PX);
+            boolean isPlayer = e instanceof Player;
+            int color;
+            if (isPlayer) {
+                color = 0xFFFFFFFF;
+            } else {
+                MobCategory cat = e.getType().getCategory();
+                color = cat == MobCategory.MONSTER ? 0xFFFF4A3D
+                        : cat == MobCategory.CREATURE ? 0xFF5BE36B
+                        : 0xFF8FB8D8;
+            }
+            int r = isPlayer ? 2 : 1;
+            if (cfg.minimapEntityOutline) {
+                g.fill(ex - r - 1, ey - r - 1, ex + r + 1, ey + r + 1, 0xF0000000);
+            }
+            g.fill(ex - r, ey - r, ex + r, ey + r, color);
+            if (++drawn >= MAX_CREATURES) {
+                return;
+            }
+        }
+    }
+
     /** Draws the map with its top-right corner at (right, top). Returns the y below it. */
     static int render(GuiGraphicsExtractor g, Font font, EmberConfig cfg, Minecraft mc, LocalPlayer player,
                       int right, int top) {
@@ -177,6 +230,10 @@ final class Minimap {
                 g.fill(wx - 2, wy - 2, wx + 2, wy + 2, 0xFF000000);
                 g.fill(wx - 1, wy - 1, wx + 1, wy + 1, color);
             }
+        }
+
+        if (cfg.minimapEntities && mc.level != null) {
+            creatures(g, cfg, mc, player, cx, cy, n / 2 * STEP);
         }
 
         // You: a white dot with a short tick pointing where you face.

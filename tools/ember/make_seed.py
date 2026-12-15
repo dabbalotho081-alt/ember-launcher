@@ -61,6 +61,17 @@ MODS_26_2 = [
     m("8shC1gFX/versions/TVXtAI9s/BetterF3-19.0.1-Fabric-26.2.jar", 719166, "10bd5bab69c86a267722c134f5e3fcbd681d523cb49ec77f7f42bc60fb98b68638309fc002cbf54cc2c566127e31c19aaa6db92d657312cac8263496d56874d3"),
     # Iris is left out of 26.2 for now: the newest Iris for 26.2 (1.11.4) is broken by Sodium 0.9.4, so the
     # profile would not start. Shaders work in the Ember 26.4 and Ember 1.21.11 profiles.
+    # More mods (Dec 15): Language Reload (faster start), Fast IP Ping (quicker server list), Cubes Without
+    # Borders (borderless fullscreen, good with Lossless Scaling), Continuity (connected textures for packs),
+    # Entity Texture Features (resource pack mob textures), Chat Heads and BetterGrassify.
+    # Better Block Entities is left out here: its 26.2 build is too old for Sodium 0.9.4.
+    m("uLbm7CG6/versions/doGx6rSt/language-reload-1.7.8%2B26.2.jar", 79500, "a52f0276f737bec32374a9db82677411483854ccb700502db8b9d8d9074d47408a8c3cbb44dc858b1192f58d5a59aa98031416876cc91d5ad5ae18fc03f33468"),
+    m("9mtu0sUO/versions/3wsfZPOy/fast-ip-ping-v1.0.13-mc26.2.jar", 11321, "b22b0b06c35738d1f324b1b788c50d2423b9c53c4a1e50836114ada54345674792eeff292b0f5db6ec269b8e9000b426c8a7ba0b033e22a01255404d68de08e7"),
+    m("ETlrkaYF/versions/ZM0HUAhK/cwb-5.0.0%2B26.2.jar", 95279, "ccd86e34dc252d59ec8ef5bbba0fb7f23f04facc4028e07b0bb6e8e0cf19b27c94a4c355886f9addd0a472ede0b21d19f95626fffb0b1ee4ce3d005b210e4cce"),
+    m("1IjD5062/versions/mgUN5Xz2/continuity-3.0.1%2B26.2.jar", 1040013, "3436b39fcdddce87f8eda0f35095067477636df2667195df3cb8eae2d002d3ff8ac44de97332668ee50e13ad91be5c532cbc6121878f1e6c904c98c1c9c67c0b"),
+    m("BVzZfTc1/versions/iq30A0VU/entity_texture_features-7.2.9-26.2-fabric.jar", 808937, "a742c6694e81f0804cdd7a1a8f2de8b1a24cda96298c2eda1c1a5a836aa6ab2e03aa601afd9ce95327a59bec635077083fad939d065b00864c1c1c8612716895"),
+    m("Wb5oqrBJ/versions/dQkQFVxA/chat_heads-1.3.3-fabric-26.1.jar", 98565, "b5687d8898948526aa37ed2e6982a1a1b2d1829a6a2b82aeb11d8cf9148fd2c35e6a329c104eeb5d377b0b353a69635044bd01596a10b5b2be38d9fd5cd11ff9"),
+    m("m5T5xmUy/versions/r4yqxYQl/BetterGrassify-1.8.7%2Bfabric.26.2.jar", 88858, "7b70e796cea2ee57a6022108092517b6aa39d5a19b8da1de26685ae53b8fbb4717cd91ee1d232c54efa8e210ebe9b760d3dab79bf9a5fdb5ae75d97b461a1fab"),
 ]
 
 MODS_26_4 = [
@@ -87,6 +98,12 @@ MODS_26_4 = [
     m("YL57xq9U/versions/ZPKMScvh/iris-fabric-1.12.4%2Bmc26.4.jar", 3346045, "fa6d570ea23344e18ae9411fa6d15a6bd5271dead1a246ea6a65160555b399d05da444d4ee44a3f2eb1a08af4f327e38c621c57247b296deda3ed36ff7619cae"),
     # Not yet for 26.4: FastQuit, AppleSkin, BetterF3, Blend Frames. Left out for now: ScalableLux (alpha for 26.4)
     # and Super Resolution (alpha, Vulkan build); the Ember Client mod is built for 26.2 only.
+    # More mods (Dec 15): Fast IP Ping, Better Block Entities (faster chests and signs), Entity Texture Features
+    # and Chat Heads. Not yet for 26.4: Language Reload, Cubes Without Borders, Continuity, BetterGrassify.
+    m("9mtu0sUO/versions/fTWRbnZz/fast-ip-ping-v1.0.13-mc26.4.jar", 11313, "97052880674d994fff2ae94e1b9066215822fc7bd81c1d4ec19c2fac63886a78c3b851f053f795a943f9333e6a42564c8f3168d3f4f6ddc32b4b7cf92c09d10d"),
+    m("ONZm0H7Y/versions/nbakCsaz/bbe-fabric-1.4.1%2Bmc26.4.jar", 207969, "522129eae30d7c5b3be1b6ca3e32b9bb50c19a6c2e2fc5ab216e985790b11bf372942512cd575b40815fef64d1fd9f183a256c3adf2195cecdcdea0b5192ac72"),
+    m("BVzZfTc1/versions/qAMhn3ui/entity_texture_features-7.2.9-26.4-fabric.jar", 813289, "eeef5e8459e60e1002910b7708e7df11c9a90ea3410ef96cc26372e0f485816caa9673f598f3241f48d4e8ddc9541675b0a32d571502ddd3d6bd73b3d6b8fab2"),
+    m("Wb5oqrBJ/versions/yJAlTDN6/chat_heads-1.3.4-fabric-26.4.jar", 99387, "27b23217ed6b7c9caec0c46f17235bd2e4d2c14d51f70c60785dc4ab3cb111028822114868dca23b2ec30ff1368399522139a74d76ce4c57e4430b2f0a83b664"),
 ]
 
 MODS_1_21_11 = [
@@ -119,6 +136,16 @@ MODS_1_21_11 = [
     m("YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar", 2807718, "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055"),
     m("Hf3Qz2H3/versions/3y13hYHu/super_resolution-fabric-1.21.11-0.9.3-alpha.2%2Bopengl.jar", 33831355, "34670cf316db3bcb56760dbe1c5a28723feb4fd1975632c79e0cc9c7d7b6a24a48544acf74ba027fca9c17a699886715070e773bf2a5e36f24d951c83b5569cb"),
     m("SobovMmh/versions/6SNBJEfx/blend-frames-fabric-1.21.11-1.7.4.jar", 42302, "1399c221a664850f077511547ad5f21ca2e1316b6c8b89d6e6ac416d7dc92f127126c8c6e7e7b82a6d637303587f3165d0591482bdac362c062ca93eebf4d4b1"),
+    # More mods (Dec 15): Language Reload, Fast IP Ping, Cubes Without Borders, Better Block Entities,
+    # Continuity, Entity Texture Features, Chat Heads and BetterGrassify.
+    m("uLbm7CG6/versions/rJRsdV10/language-reload-1.7.7%2B1.21.11.jar", 77177, "9524eac303b875382fabba4ae15e70408c668daa3ed9ffbee2a538b57c55e890a178d36899cfc369c20c8f19a7aaa6b07b8f5dd83f346ed5e78122bcb3b20198"),
+    m("9mtu0sUO/versions/dYg9oNId/fast-ip-ping-v1.0.13-mc1.21.11-fabric.jar", 10204, "f0d0478a6446ed9014518f392b2ff37cbdf7335c66c17fdeca5e2f0b85df7c042c648cfd2fe0eec609866cb393a754100f03712b49eb5190b07536f5ebf98438"),
+    m("ETlrkaYF/versions/AUqG5Vea/cwb-5.0.0%2B1.21.11.fabric.jar", 88896, "c01ee1b7682862968a6e075e6858828876ffa1566243cfbf1838bf0d7d2b5b9468f93a26f1d4fb1335b9cac7ddece50257f823764cb1e13461f33790e9c424f8"),
+    m("ONZm0H7Y/versions/VTUyYQyY/bbe-fabric-1.3.4%2Bmc1.21.11.jar", 243720, "1c8a513af8d9694cf9c41765cb8359aa3680ba9a1b8806d99c472ae325597db2c493a0389e602e3cf07b33c938b35012192504d5775c9cd3f308ab8c16376280"),
+    m("1IjD5062/versions/mX1iknM1/continuity-3.0.1-beta.1%2B1.21.11.jar", 997125, "b092e95668bf5e32d531842d920e99f865213eaf3e7c26759b51e5a95ef2702c2c0485bba6d8adf4543e8d71680d5a05fad68e94159e8e507033b516b736eb60"),
+    m("BVzZfTc1/versions/H0iZ5f6d/entity_texture_features-7.2.9-1.21.11-fabric.jar", 819573, "8e155d9cda84024005f4474838272e3b82b2dc00960d92ed611bffa87188d6dcc934bdb0a8176d1f644da330343922a0facde7760faa4304b829e4aa66c11ef8"),
+    m("Wb5oqrBJ/versions/ZnrVIaYy/chat_heads-1.3.3-fabric-1.21.11.jar", 100208, "0bab93319a3fae20199642f29028c6dfbe14c60b478a92fb2c799693e006eff45c9529bdca385e295569943b16332137f26edf2653bb900c17f605d82bfaa31a"),
+    m("m5T5xmUy/versions/kCu7aUmj/BetterGrassify-1.8.7%2Bfabric.1.21.11.jar", 88975, "0ad59c792499457fce7b4c992af4b9595e1a142a2b5278b4497737c3b5ac0a93a48a2b081f729320f10d96a27f2c7a998c7991fa1e5f2d99d697973f4d625816"),
 ]
 
 MODS_1_8_9 = [

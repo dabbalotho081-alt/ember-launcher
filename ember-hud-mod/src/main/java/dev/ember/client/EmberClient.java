@@ -115,6 +115,7 @@ public final class EmberClient implements ClientModInitializer {
         });
 
         GameVersion.registerHud(id("hud"));
+        GameVersion.replaceCrosshair();
         LOGGER.info("Ember Client loaded");
     }
 

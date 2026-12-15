@@ -192,6 +192,9 @@ public final class EmberMenuScreen extends Screen {
                 l.add(new Line(toggle("Zoom (hold C)", () -> c.zoomEnabled, v -> c.zoomEnabled = v),
                         cycle("Strength", new String[]{"2x", "4x", "6x", "8x"},
                                 () -> Math.max(0, c.zoomFactor / 2 - 1), i -> c.zoomFactor = (i + 1) * 2)));
+                l.add(line(cycle("Field of view", new String[]{"Game setting", "115", "120", "130", "140", "150", "160", "170"},
+                        () -> indexIn(new int[]{0, 115, 120, 130, 140, 150, 160, 170}, c.extraFov),
+                        i -> c.extraFov = new int[]{0, 115, 120, 130, 140, 150, 160, 170}[i])));
                 l.add(line(toggle("Toggle sprint", () -> o.toggleSprint().get(), v -> {
                     o.toggleSprint().set(v);
                     o.save();
@@ -286,6 +289,25 @@ public final class EmberMenuScreen extends Screen {
             }
             case LOOK -> {
                 l.add(line(toggle("Panel behind HUD text", () -> c.showBackground, v -> c.showBackground = v)));
+                // Changing the style shows or hides the other crosshair settings, so the page is rebuilt.
+                l.add(line(new Cell(() -> "Crosshair: " + Crosshair.STYLES[Math.floorMod(c.crosshairStyle, Crosshair.STYLES.length)],
+                        () -> {
+                            c.crosshairStyle = Math.floorMod(c.crosshairStyle + 1, Crosshair.STYLES.length);
+                            this.rebuildWidgets();
+                        })));
+                if (c.crosshairStyle > 0) {
+                    l.add(new Line(cycle("Crosshair color", Crosshair.COLOR_NAMES, () -> c.crosshairColor, i -> c.crosshairColor = i),
+                            toggle("Outline", () -> c.crosshairOutline, v -> c.crosshairOutline = v)));
+                    l.add(new Line(cycle("Size", new String[]{"2", "3", "4", "5", "6", "8", "10"},
+                            () -> indexIn(new int[]{2, 3, 4, 5, 6, 8, 10}, c.crosshairSize),
+                            i -> c.crosshairSize = new int[]{2, 3, 4, 5, 6, 8, 10}[i]),
+                            cycle("Gap", new String[]{"0", "1", "2", "3", "4", "6"},
+                                    () -> indexIn(new int[]{0, 1, 2, 3, 4, 6}, c.crosshairGap),
+                                    i -> c.crosshairGap = new int[]{0, 1, 2, 3, 4, 6}[i])));
+                    l.add(new Line(cycle("Thickness", new String[]{"1", "2", "3"},
+                            () -> Math.max(0, Math.min(2, c.crosshairThickness - 1)), i -> c.crosshairThickness = i + 1),
+                            toggle("Cooldown", () -> c.crosshairCooldown, v -> c.crosshairCooldown = v)));
+                }
                 l.add(line(cycle("Text color", EmberConfig.TEXT_COLOR_NAMES,
                         () -> EmberConfig.indexOf(EmberConfig.TEXT_COLORS, c.textColor),
                         i -> c.textColor = EmberConfig.TEXT_COLORS[i])));
@@ -349,6 +371,15 @@ public final class EmberMenuScreen extends Screen {
 
     private static Cell toggle(String name, Supplier<Boolean> get, Consumer<Boolean> set) {
         return new Cell(() -> name + ": " + (get.get() ? "ON" : "OFF"), () -> set.accept(!get.get()));
+    }
+
+    private static int indexIn(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == value) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     private static Cell cycle(String name, String[] values, IntSupplier get, IntConsumer set) {

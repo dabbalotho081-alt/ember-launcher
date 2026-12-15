@@ -2,7 +2,11 @@ package dev.ember.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
@@ -18,6 +22,23 @@ final class GameVersion {
 
     static void registerHud(Identifier id) {
         HudElementRegistry.addLast(id, EmberHud::render);
+    }
+
+    /** Ember's crosshair draws in place of the game's one, unless its style is "Game default". */
+    static void replaceCrosshair() {
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, game -> new HudElement() {
+            @Override
+            public void update(DeltaTracker deltaTracker) {
+                game.update(deltaTracker);
+            }
+
+            @Override
+            public void extractRenderState(GuiGraphicsExtractor g) {
+                if (!Crosshair.render(g)) {
+                    game.extractRenderState(g);
+                }
+            }
+        });
     }
 
     /** 26.4 replaced the simple texture class Ember used, so offline skins aren't shown here yet. */

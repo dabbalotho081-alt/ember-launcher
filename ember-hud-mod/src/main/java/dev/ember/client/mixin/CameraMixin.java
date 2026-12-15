@@ -27,6 +27,14 @@ public abstract class CameraMixin {
 
     @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true, require = 0)
     private void emberclient$zoom(CallbackInfoReturnable<Float> cir) {
+        // Field of view above Quake Pro: scale the game's result, so sprinting and speed effects still widen it.
+        int extra = EmberConfig.get().extraFov;
+        if (extra > 0) {
+            int base = net.minecraft.client.Minecraft.getInstance().options.fov().get();
+            if (base > 0) {
+                cir.setReturnValue(cir.getReturnValue() * extra / (float) base);
+            }
+        }
         if (EmberClient.isZooming()) {
             cir.setReturnValue(cir.getReturnValue() / (float) EmberConfig.get().zoomFactor);
         }

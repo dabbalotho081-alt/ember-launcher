@@ -61,6 +61,17 @@ public final class EmberConfig {
     public boolean showMovement = true;
     /** The block or creature you're looking at, with its health. */
     public boolean showTarget = false;
+    /** Crosshair: 0 is the game's own; the others are Ember's (see Crosshair.STYLES). */
+    public int crosshairStyle = 0;
+    public int crosshairColor = 0;
+    public int crosshairSize = 4;
+    public int crosshairGap = 2;
+    public int crosshairThickness = 1;
+    public boolean crosshairOutline = true;
+    /** Shows the attack cooldown under Ember's crosshair, as the game's crosshair does. */
+    public boolean crosshairCooldown = true;
+    /** Field of view above Quake Pro (110): 0 keeps the game's own setting. */
+    public int extraFov = 0;
     /** Ember has set FSR up once (picked FSR, 67%, left off). */
     public boolean upscalingSetUp = false;
     /** Ember has set frame generation up once (left off, only when needed). */

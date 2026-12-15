@@ -3,6 +3,7 @@ package dev.ember.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
@@ -20,6 +21,15 @@ final class GameVersion {
 
     static void registerHud(Identifier id) {
         HudElementRegistry.addLast(id, (g, deltaTracker) -> EmberHud.render(g));
+    }
+
+    /** Ember's crosshair draws in place of the game's one, unless its style is "Game default". */
+    static void replaceCrosshair() {
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, game -> (g, deltaTracker) -> {
+            if (!Crosshair.render(g)) {
+                game.extractRenderState(g, deltaTracker);
+            }
+        });
     }
 
     /** Hands the image to the game as a texture. Returns false where this version can't. */

@@ -62,6 +62,9 @@ public final class EmberConfig {
     /** The block or creature you're looking at, with its health. */
     public boolean showTarget = false;
     public boolean showCompass = false;
+    public boolean showPickups = true;
+    public boolean showDayTime = true;
+    public boolean showOtherDimension = true;
     public boolean compassWaypoints = true;
     /** Crosshair: 0 is the game's own; the others are Ember's (see Crosshair.STYLES). */
     public int crosshairStyle = 0;

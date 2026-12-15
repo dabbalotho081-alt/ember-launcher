@@ -14,7 +14,8 @@ final class HudLayout {
         WAYPOINTS("Waypoints"),
         TOP_RIGHT("Build name, minimap and effects"),
         ARMOR("Armor and items"),
-        WARNINGS("Warnings");
+        WARNINGS("Warnings"),
+        PICKUPS("Item pickups");
 
         final String label;
 

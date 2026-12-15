@@ -114,6 +114,7 @@ public final class EmberClient implements ClientModInitializer {
             Waypoints.tick(client);
             Minimap.tick(client);
             EmberHud.tick(client);
+            Pickups.tick(client);
         });
 
         // An "Ember" button in the top left corner of the pause menu opens the options menu.

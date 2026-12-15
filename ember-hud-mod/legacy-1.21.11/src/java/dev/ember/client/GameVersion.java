@@ -38,4 +38,9 @@ final class GameVersion {
         client.getTextureManager().register(id, new DynamicTexture(() -> "Ember offline skin", image));
         return true;
     }
+
+    /** The world's time of day in ticks, counting up from the first day. */
+    static long dayTime(net.minecraft.world.level.Level level) {
+        return level.getDayTime();
+    }
 }

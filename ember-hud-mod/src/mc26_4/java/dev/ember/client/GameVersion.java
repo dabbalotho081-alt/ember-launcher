@@ -55,4 +55,9 @@ final class GameVersion {
             return false;
         }
     }
+
+    /** The world's time of day in ticks, counting up from the first day. */
+    static long dayTime(net.minecraft.world.level.Level level) {
+        return level.getOverworldClockTime();
+    }
 }

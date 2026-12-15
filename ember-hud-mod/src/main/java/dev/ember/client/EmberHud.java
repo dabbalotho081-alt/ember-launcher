@@ -85,6 +85,12 @@ final class EmberHud {
             String xyz = player.getBlockX() + ", " + player.getBlockY() + ", " + player.getBlockZ();
             y = line(g, font, cfg, y, "XYZ", xyz);
         }
+        if (cfg.showOtherDimension && mc.level != null) {
+            String other = otherDimension(mc, player);
+            if (!other.isEmpty()) {
+                y = line(g, font, cfg, y, other.substring(0, other.indexOf(':')), other.substring(other.indexOf(':') + 2));
+            }
+        }
         if (cfg.showFacing) {
             y = line(g, font, cfg, y, "Facing", player.getDirection().toString().toLowerCase(Locale.ROOT));
         }
@@ -96,6 +102,9 @@ final class EmberHud {
         }
         if (cfg.showClock) {
             y = line(g, font, cfg, y, "Time", LocalTime.now().format(cfg.clock24h ? CLOCK_24 : CLOCK_12));
+        }
+        if (cfg.showDayTime && mc.level != null) {
+            y = line(g, font, cfg, y, "Day", dayTime(mc));
         }
         if (cfg.showPlayTime) {
             y = line(g, font, cfg, y, "Played", playTime());
@@ -183,6 +192,14 @@ final class EmberHud {
             inventoryFull(g, font, player, screenW, screenH);
         }
         placeholder(g, font, editing, HudLayout.Part.WARNINGS, screenW / 2 - 40, screenH - 84);
+        HudLayout.pop(g);
+
+        // Right side, middle: items you just picked up.
+        HudLayout.push(g, HudLayout.Part.PICKUPS);
+        if (cfg.showPickups) {
+            Pickups.render(g, font, cfg, screenW, screenH);
+        }
+        placeholder(g, font, editing, HudLayout.Part.PICKUPS, screenW - MARGIN - 70, screenH / 2);
         HudLayout.pop(g);
 
         if (cfg.lowHealthWarning && !editing) {
@@ -285,6 +302,33 @@ final class EmberHud {
     }
 
     private static long sessionStart;
+
+    /** "Nether: 12, -40" in the Overworld and "Overworld: 96, -320" in the Nether; empty elsewhere. */
+    private static String otherDimension(Minecraft mc, LocalPlayer player) {
+        if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+            return "Nether: " + (int) Math.floor(player.getX() / 8.0) + ", " + (int) Math.floor(player.getZ() / 8.0);
+        }
+        if (mc.level.dimension() == net.minecraft.world.level.Level.NETHER) {
+            return "Overworld: " + (int) Math.floor(player.getX() * 8.0) + ", " + (int) Math.floor(player.getZ() * 8.0);
+        }
+        return "";
+    }
+
+    /** "12, 6:30 AM": the world's day number and the time on its clock (a new day starts at 6 AM). */
+    private static String dayTime(Minecraft mc) {
+        long t = GameVersion.dayTime(mc.level);
+        if (t < 0) {
+            t = 0;
+        }
+        long day = t / 24000 + 1;
+        int hour = (int) ((t % 24000) / 1000 + 6) % 24;
+        int minute = (int) ((t % 1000) * 60 / 1000);
+        boolean h24 = EmberConfig.get().clock24h;
+        String clock = h24
+                ? String.format(Locale.ROOT, "%d:%02d", hour, minute)
+                : String.format(Locale.ROOT, "%d:%02d %s", hour % 12 == 0 ? 12 : hour % 12, minute, hour < 12 ? "AM" : "PM");
+        return day + ", " + clock;
+    }
 
     private static String playTime() {
         long secs = sessionStart == 0 ? 0 : (System.currentTimeMillis() - sessionStart) / 1000;

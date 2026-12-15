@@ -159,6 +159,7 @@ public final class EmberMenuScreen extends Screen {
                 l.add(line(toggle("Inventory full warning", () -> c.inventoryFullWarning, v -> c.inventoryFullWarning = v)));
                 l.add(line(toggle("Sprint and sneak state", () -> c.showMovement, v -> c.showMovement = v)));
                 l.add(line(toggle("What you're looking at", () -> c.showTarget, v -> c.showTarget = v)));
+                l.add(line(toggle("Items you pick up", () -> c.showPickups, v -> c.showPickups = v)));
                 l.add(new Line(toggle("Compass bar", () -> c.showCompass, v -> c.showCompass = v),
                         toggle("Waypoints on compass", () -> c.compassWaypoints, v -> c.compassWaypoints = v)));
             }
@@ -170,6 +171,8 @@ public final class EmberMenuScreen extends Screen {
                         cycle("Format", new String[]{"24 hour", "12 hour"}, () -> c.clock24h ? 0 : 1,
                                 i -> c.clock24h = i == 0)));
                 l.add(line(toggle("Play time", () -> c.showPlayTime, v -> c.showPlayTime = v)));
+                l.add(line(toggle("In-game day and time", () -> c.showDayTime, v -> c.showDayTime = v)));
+                l.add(line(toggle("Nether / Overworld coordinates", () -> c.showOtherDimension, v -> c.showOtherDimension = v)));
                 l.add(line(toggle("Food and saturation", () -> c.showFood, v -> c.showFood = v)));
                 l.add(line(toggle("Light level", () -> c.showLight, v -> c.showLight = v)));
                 l.add(line(toggle("Memory use", () -> c.showMemory, v -> c.showMemory = v)));

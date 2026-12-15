@@ -71,6 +71,23 @@ MODS_26_4 = [
     m("uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", 72677, "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"),
     m("5ZwdcRci/versions/VMPIPJjH/ImmediatelyFast-Fabric-1.18.0%2B26.4.jar", 105392, "b17df2327e6053c9568cbee7bcd0f283b93f9520ebc70b5cfcd1499261ef8253d6216d932b1a288b561b2809c35804688df7f6948dae16f55a733d0b8be9895f"),
     m("NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar", 1525850, "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f"),
+    # The same extras as 26.2 Max where a 26.4 release exists (checked on Modrinth, Dec 15).
+    # Mod Menu for 26.4 is a release candidate; it's only the mod list screen.
+    m("mOgUt4GM/versions/hlDwy5VJ/modmenu-22.0.0-rc.1.jar", 897364, "b22f11533868624e29e2d5127e683b8f0bc85f1692b40a18c7830f230bb9e5ae4fbb6f25339eef5ce55f15628fd25f75faf45c4620ead34cb5dc666d57984763"),
+    m("PtjYWJkn/versions/ay38rG5p/sodium-extra-fabric-0.9.9%2Bmc26.4.jar", 484374, "6afeba4628febd30677dedad78aba5b8cf2752da4b5363107828ab48bc3ad9f2027a1bdd475b9a72cf31c1de29a6129fc317aad8fb0472064832ae0f5bd568df"),
+    m("Bh37bMuy/versions/Yswi3f0r/reeses-sodium-options-fabric-2.2.9%2Bmc26.4.jar", 251176, "498a89b4135723721b315533414d7bf2518b11466752e95a4889af06212a80ffeda4d2eca2ccd5105221d5592ae2892d300b4d13f8ea1dfdc7bc9569a58294df"),
+    m("codAaoxh/versions/n4pHdjGi/midnightlib-fabric-1.10.1%2B26.4.jar", 66274, "99cd2f837c1f970fafd2edfdc7f262caff9bc02fe2f0299b17c6e51931d93eb30343a8712deb7b73f0ceab5b2a1c398fa9c34a6957651a06510b8d9fef78199a"),
+    m("GNxdLCoP/versions/lEzy1tST/cullleaves-fabric-4.1.2%2B26.4.jar", 99187, "9cbb008ae59bbec2d0be38c70e75294e7d8cf98b33010935efe106d18aba0e91b8612ec35abe41c32b64fc2969421211268f3d6f460a3b1c74c69dcb72175824"),
+    m("eXts2L7r/versions/JQNA7QrS/placeholder-api-3.3.0%2B26.4.jar", 256414, "092b762b504baa51fa16a570571614574a496f689a6b7843b8081a41f558218d33b2ac9b0b46a8d281caa7040643b1d1899c796e6cb058055c50db00cfb83400"),
+    m("LQ3K71Q1/versions/OmooUgIq/dynamic-fps-3.11.11%2Bminecraft-26.4.0-fabric.jar", 189539, "6939aea85bd6d643737c1b301359e8db23e561f8d76e225ff3e7d5673cbdcf52d5c6e16c9866a516203eef77685aed28d19ac172cab640022ab3bad017ce640c"),
+    m("fQEb0iXm/versions/2nI9XGAq/krypton-0.3.3.jar", 273221, "bc716c934419c7aef55d5d421332cfa7714f371d56ccbf99924f7448e2c2948d43c959e2eb4fb76d4f1adea3e6838e46090f2ef0d5e32af7fddce16b8359c45f"),
+    m("g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar", 75769, "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"),
+    m("QwxR6Gcd/versions/W6ExzkPe/debugify-26.4.0.0.jar", 348709, "541a857a7c30effc2cede839c8ddea2162b5140bf4e58c866c88400767c344314b5abad60ea050d0f6e7969bae66a07734f55b4125c40685fc170603f0c4e04f"),
+    m("aC3cM3Vq/versions/pzdze2tj/MouseTweaks-fabric-mc26.4-2.32.jar", 75034, "477d3fe9589d2fee884d52fb074ec4371792f96fbf0441a044afe1dbfe1379f8504f48bcd85bc5add62042819b5a7fe63c8a7b86ab786abdadbdee6b13dac3d9"),
+    m("Wnxd13zP/versions/4RNo5eMU/Clumps-fabric-26.4-26.4.1.jar", 21558, "de5b834d86584d42c9b31410c845fef828ad29991cf19617a4d713a64640e0e87a416a6ff15cbfee09409cb63fa403ac82fdaa16198ce201195bafa08652347d"),
+    m("YL57xq9U/versions/ZPKMScvh/iris-fabric-1.12.4%2Bmc26.4.jar", 3346045, "fa6d570ea23344e18ae9411fa6d15a6bd5271dead1a246ea6a65160555b399d05da444d4ee44a3f2eb1a08af4f327e38c621c57247b296deda3ed36ff7619cae"),
+    # Not yet for 26.4: FastQuit, AppleSkin, BetterF3, Blend Frames. Left out for now: ScalableLux (alpha for 26.4)
+    # and Super Resolution (alpha, Vulkan build); the Ember Client mod is built for 26.2 only.
 ]
 
 MODS_1_21_11 = [
@@ -133,7 +150,7 @@ PROFILES = [
      MODS_26_2, [HUD_JAR], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-26.4", "Ember 26.4",
      [("net.minecraft", "26.4"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", {}),
+     MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-1.21.11", "Ember 1.21.11",
      [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
      MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", {}),

@@ -47,9 +47,13 @@ jobs:
         continue-on-error: true
         working-directory: ember-hud-mod
         run: |
+          # 26.4 needs a newer Loom than the 26.2 build uses; take the newest one Fabric has published.
+          LOOM=$(curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml \
+            | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p')
+          echo "Loom for 26.4: ${LOOM:-unknown}"
           for i in 1 2 3; do
             ./gradlew clean build --no-daemon -Pminecraft_version=26.4 -Pfabric_api_version=0.169.4+26.4 \
-              -Pminecraft_dep=~26.4 -Parchives_base_name=ember-client-mc26.4 && break
+              ${LOOM:+-Ploom_version=$LOOM} -Pminecraft_dep=~26.4 -Parchives_base_name=ember-client-mc26.4 && break
             if [ "$i" = 3 ]; then exit 1; fi
             sleep $((i * 90))
           done

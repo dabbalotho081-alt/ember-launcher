@@ -45,7 +45,8 @@ final class EmberHud {
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || EmberHud.hudHidden(mc)) {
+        boolean editing = HudEditorScreen.open();
+        if (player == null || (EmberHud.hudHidden(mc) && !editing)) {
             return;
         }
         EmberConfig cfg = EmberConfig.get();
@@ -60,7 +61,10 @@ final class EmberHud {
         Benchmark.render(g, font, screenW);
         CameraTools.render(g, font, screenW);
 
+        HudLayout.beginFrame();
+
         // Top left: information lines, then keystrokes.
+        HudLayout.push(g, HudLayout.Part.INFO);
         int y = MARGIN;
         if (cfg.showFps) {
             y = line(g, font, cfg, y, "FPS", String.valueOf(mc.getFps()));
@@ -128,13 +132,19 @@ final class EmberHud {
         if (cfg.showKeystrokes) {
             keystrokes(g, font, cfg, mc, MARGIN, y + 2);
         }
+        placeholder(g, font, editing, HudLayout.Part.INFO, MARGIN, MARGIN);
+        HudLayout.pop(g);
 
         // Top centre: waypoints.
+        HudLayout.push(g, HudLayout.Part.WAYPOINTS);
         if (cfg.showWaypoints) {
             waypoints(g, font, cfg, mc, player);
         }
+        placeholder(g, font, editing, HudLayout.Part.WAYPOINTS, screenW / 2 - 40, MARGIN);
+        HudLayout.pop(g);
 
         // Top right: build name, minimap, potion effects.
+        HudLayout.push(g, HudLayout.Part.TOP_RIGHT);
         int ry = MARGIN;
         if (cfg.showVersion) {
             ry = buildName(g, font, cfg, screenW);
@@ -145,20 +155,44 @@ final class EmberHud {
         if (cfg.showPotions) {
             potions(g, font, cfg, player, screenW, ry);
         }
+        placeholder(g, font, editing, HudLayout.Part.TOP_RIGHT, screenW - MARGIN - 80, MARGIN);
+        HudLayout.pop(g);
 
         // Bottom right: armor and held item, arrows and totems.
+        HudLayout.push(g, HudLayout.Part.ARMOR);
         if (cfg.showArmor || cfg.showArrows || cfg.showTotems) {
             armor(g, font, cfg, player, screenW, screenH);
         }
+        placeholder(g, font, editing, HudLayout.Part.ARMOR, screenW - MARGIN - 80, screenH - MARGIN - 12);
+        HudLayout.pop(g);
+
+        // Above the hotbar: warnings.
+        HudLayout.push(g, HudLayout.Part.WARNINGS);
         if (cfg.armorWarning) {
             armorWarning(g, font, player, screenW, screenH);
         }
         if (cfg.inventoryFullWarning) {
             inventoryFull(g, font, player, screenW, screenH);
         }
-        if (cfg.lowHealthWarning) {
+        placeholder(g, font, editing, HudLayout.Part.WARNINGS, screenW / 2 - 40, screenH - 84);
+        HudLayout.pop(g);
+
+        if (cfg.lowHealthWarning && !editing) {
             lowHealth(g, player, screenW, screenH);
         }
+        if (editing) {
+            HudEditorScreen.drawOverlay(g, font, screenW, screenH);
+        }
+    }
+
+    /** In the HUD editor, a part that shows nothing right now gets a stand-in so you can still move it. */
+    private static void placeholder(GuiGraphicsExtractor g, Font font, boolean editing, HudLayout.Part part, int x, int y) {
+        if (!editing || HudLayout.drawn(part)) {
+            return;
+        }
+        String text = "(" + part.label + ")";
+        g.text(font, text, x, y, 0xA0FFFFFF, true);
+        HudLayout.markText(font, text, x, y);
     }
 
     /** A soft red glow around the screen edge that pulses when you are at 30% health or less. */
@@ -202,6 +236,7 @@ final class EmberHud {
             }
         }
         String text = "Inventory full";
+        HudLayout.markText(font, text, screenW / 2 - font.width(text) / 2, screenH - 84);
         g.text(font, text, screenW / 2 - font.width(text) / 2, screenH - 84, 0xFFFFC857, true);
     }
 
@@ -285,6 +320,7 @@ final class EmberHud {
             if ((System.currentTimeMillis() / 500) % 2 == 0) {
                 String text = "Your " + ARMOR_WARNING_NAME[i] + " " + (i <= 1 ? "is" : "are")
                         + " about to break (" + left + " left)";
+                HudLayout.markText(font, text, screenW / 2 - font.width(text) / 2, screenH - 72);
                 g.text(font, text, screenW / 2 - font.width(text) / 2, screenH - 72, 0xFFF25C54, true);
             }
             return;
@@ -360,6 +396,7 @@ final class EmberHud {
             String text = name + "  " + time;
             int w = font.width(text);
             int x = screenW - MARGIN - w;
+            HudLayout.mark(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight);
             if (cfg.showBackground) {
                 g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
             }
@@ -374,6 +411,7 @@ final class EmberHud {
         int w = font.width(BUILD_NAME);
         int x = screenW - MARGIN - w;
         int y = MARGIN;
+        HudLayout.mark(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight);
         if (cfg.showBackground) {
             g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
         }
@@ -387,6 +425,7 @@ final class EmberHud {
         String head = label + ": ";
         int w = font.width(head) + font.width(value);
         int h = font.lineHeight;
+        HudLayout.mark(MARGIN - PAD + 1, y - 2, MARGIN + w + PAD, y + h);
         if (cfg.showBackground) {
             g.fill(MARGIN - PAD + 1, y - 2, MARGIN + w + PAD, y + h, PANEL);
         }
@@ -422,6 +461,7 @@ final class EmberHud {
             String text = arrow + " " + wp.name + "  " + dist + "m";
             int w = font.width(text);
             int x = screenW / 2 - w / 2;
+            HudLayout.mark(x - PAD, y - 2, x + w + PAD, y + font.lineHeight);
             if (cfg.showBackground) {
                 g.fill(x - PAD, y - 2, x + w + PAD, y + font.lineHeight, PANEL);
             }
@@ -448,6 +488,7 @@ final class EmberHud {
 
     private static void key(GuiGraphicsExtractor g, Font font, EmberConfig cfg, int x, int y, int w, int h,
                             String label, boolean down) {
+        HudLayout.mark(x, y, x + w, y + h);
         g.fill(x, y, x + w, y + h, down ? KEY_DOWN : KEY_UP);
         if (!label.isEmpty()) {
             int tx = x + (w - font.width(label)) / 2;
@@ -483,6 +524,7 @@ final class EmberHud {
         String head = label + ": ";
         int w = font.width(head) + font.width(value);
         int x = screenW - MARGIN - w;
+        HudLayout.mark(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight);
         if (cfg.showBackground) {
             g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
         }
@@ -511,6 +553,7 @@ final class EmberHud {
         String head = label + ": ";
         int w = font.width(head) + font.width(value);
         int x = screenW - MARGIN - w;
+        HudLayout.mark(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight);
         if (cfg.showBackground) {
             g.fill(x - PAD, y - 2, screenW - MARGIN + PAD - 1, y + font.lineHeight, PANEL);
         }

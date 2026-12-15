@@ -144,6 +144,7 @@ public final class EmberMenuScreen extends Screen {
         List<Line> l = new ArrayList<>();
         switch (t) {
             case HUD -> {
+                l.add(line(action("Move HUD parts...", () -> this.minecraft.gui.setScreen(new HudEditorScreen(this)))));
                 l.add(line(toggle("FPS counter", () -> c.showFps, v -> c.showFps = v)));
                 l.add(line(toggle("Clicks per second", () -> c.showCps, v -> c.showCps = v)));
                 l.add(line(toggle("Keystrokes", () -> c.showKeystrokes, v -> c.showKeystrokes = v)));

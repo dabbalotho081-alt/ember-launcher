@@ -72,6 +72,8 @@ public final class EmberConfig {
     public boolean crosshairCooldown = true;
     /** Field of view above Quake Pro (110): 0 keeps the game's own setting. */
     public int extraFov = 0;
+    /** How far each HUD part was dragged from its normal place, by part name. */
+    public java.util.Map<String, int[]> hudOffsets = new java.util.HashMap<>();
     /** Ember has set FSR up once (picked FSR, 67%, left off). */
     public boolean upscalingSetUp = false;
     /** Ember has set frame generation up once (left off, only when needed). */

@@ -133,6 +133,7 @@ final class Minimap {
         int left = right - size;
 
         // Frame.
+        HudLayout.mark(left - 2, top - 2, right + 2, top + size + 2);
         g.fill(left - 2, top - 2, right + 2, top + size + 2, 0xC0101014);
         g.fill(left - 1, top - 1, right + 1, top + size + 1, cfg.accentColor & 0x80FFFFFF);
 

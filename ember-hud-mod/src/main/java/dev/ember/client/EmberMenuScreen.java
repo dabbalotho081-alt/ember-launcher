@@ -156,6 +156,8 @@ public final class EmberMenuScreen extends Screen {
                 l.add(line(toggle("Armor about to break warning", () -> c.armorWarning, v -> c.armorWarning = v)));
                 l.add(line(toggle("Low health glow", () -> c.lowHealthWarning, v -> c.lowHealthWarning = v)));
                 l.add(line(toggle("Inventory full warning", () -> c.inventoryFullWarning, v -> c.inventoryFullWarning = v)));
+                l.add(line(toggle("Sprint and sneak state", () -> c.showMovement, v -> c.showMovement = v)));
+                l.add(line(toggle("What you're looking at", () -> c.showTarget, v -> c.showTarget = v)));
             }
             case INFO -> {
                 l.add(line(toggle("Ping", () -> c.showPing, v -> c.showPing = v)));

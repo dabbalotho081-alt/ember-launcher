@@ -57,6 +57,10 @@ public final class EmberConfig {
     public boolean lowHealthWarning = true;
     /** "Inventory full" above the hotbar when there's no free slot. */
     public boolean inventoryFullWarning = true;
+    /** A line saying whether you're sprinting or sneaking, and whether it's toggled. */
+    public boolean showMovement = true;
+    /** The block or creature you're looking at, with its health. */
+    public boolean showTarget = false;
     /** Ember has set FSR up once (picked FSR, 67%, left off). */
     public boolean upscalingSetUp = false;
     /** Ember has set frame generation up once (left off, only when needed). */

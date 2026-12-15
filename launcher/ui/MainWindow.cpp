@@ -125,6 +125,7 @@
 #include "ui/ember/OptimizeDialog.h"
 #include "ui/ember/ShadersDialog.h"
 #include "ui/ember/WorldBackups.h"
+#include "ui/ember/Cleanup.h"
 #include "ui/ember/EmberUpdater.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
@@ -376,6 +377,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(more->addAction(tr("Shaders...")), &QAction::triggered, this, [this] { ember::shaders::showDialog(this); });
         connect(more->addAction(tr("Lossless Scaling...")), &QAction::triggered, this, [this] { ember::lossless::showSettings(this); });
         connect(more->addAction(tr("World backups...")), &QAction::triggered, this, [this] { ember::backups::showDialog(this); });
+        connect(more->addAction(tr("Free up space...")), &QAction::triggered, this, [this] { ember::cleanup::showDialog(this); });
         more->addSeparator();
         connect(more->addAction(tr("Check for updates")), &QAction::triggered, this, [this] { ember::updater::check(this, true); });
         sa.more = more;

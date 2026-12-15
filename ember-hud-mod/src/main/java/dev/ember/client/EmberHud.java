@@ -113,6 +113,18 @@ final class EmberHud {
         if (cfg.showServer) {
             y = line(g, font, cfg, y, "Server", mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "Singleplayer");
         }
+        if (cfg.showMovement) {
+            String state = movement(mc, player);
+            if (!state.isEmpty()) {
+                y = line(g, font, cfg, y, "Moving", state);
+            }
+        }
+        if (cfg.showTarget) {
+            String target = target(mc);
+            if (!target.isEmpty()) {
+                y = line(g, font, cfg, y, "Looking at", target);
+            }
+        }
         if (cfg.showKeystrokes) {
             keystrokes(g, font, cfg, mc, MARGIN, y + 2);
         }
@@ -191,6 +203,42 @@ final class EmberHud {
         }
         String text = "Inventory full";
         g.text(font, text, screenW / 2 - font.width(text) / 2, screenH - 84, 0xFFFFC857, true);
+    }
+
+    /** "Sprinting (toggled)", "Sneaking", and so on; empty when you're just walking. */
+    private static String movement(Minecraft mc, LocalPlayer player) {
+        boolean sprintToggled = mc.options.toggleSprint().get() && mc.options.keySprint.isDown();
+        boolean sneakToggled = mc.options.toggleCrouch().get() && mc.options.keyShift.isDown();
+        if (player.isShiftKeyDown()) {
+            return sneakToggled ? "Sneaking (toggled)" : "Sneaking";
+        }
+        if (player.isSprinting()) {
+            return sprintToggled ? "Sprinting (toggled)" : "Sprinting";
+        }
+        if (sprintToggled) {
+            return "Sprint on (toggled)";
+        }
+        return "";
+    }
+
+    /** The block or creature under your crosshair, with a creature's health. */
+    private static String target(Minecraft mc) {
+        net.minecraft.world.phys.HitResult hit = mc.hitResult;
+        if (hit == null || mc.level == null || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            return "";
+        }
+        if (hit instanceof net.minecraft.world.phys.EntityHitResult e) {
+            net.minecraft.world.entity.Entity entity = e.getEntity();
+            String name = entity.getName().getString();
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                return name + String.format(Locale.ROOT, " (%.0f / %.0f health)", living.getHealth(), living.getMaxHealth());
+            }
+            return name;
+        }
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult b) {
+            return mc.level.getBlockState(b.getBlockPos()).getBlock().getName().getString();
+        }
+        return "";
     }
 
     private static long sessionStart;

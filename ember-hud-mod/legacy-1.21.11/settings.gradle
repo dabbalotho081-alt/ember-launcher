@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        // Google's copy of Maven Central, tried first: Central itself often answers "too many requests" to CI.
+        maven {
+            name = 'MavenCentralMirror'
+            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'ember-client-mc1.21.11'

@@ -1,0 +1,76 @@
+plugins {
+    // 1.21.11 is obfuscated, so this uses Loom's remapping plugin with Mojang's official names.
+    id 'fabric-loom' version "${loom_version}"
+}
+
+// The version number is the one the 26.x build uses.
+def shared = new Properties()
+file('../gradle.properties').withReader { shared.load(it) }
+version = shared.getProperty('mod_version')
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    maven {
+        name = 'MavenCentralMirror'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+    mavenCentral()
+}
+
+// Copy the shared code and apply the renames between 26.x and 1.21.11 (one "regex => replacement" per line).
+def ported = layout.buildDirectory.dir('ported')
+def overrides = fileTree('src/java').collect { file('src/java').toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+def rules = file('port-rules.txt').readLines().findAll { it.trim() && !it.startsWith('#') }.collect {
+    def parts = it.split(' => ', 2)
+    [java.util.regex.Pattern.compile(parts[0].trim()), parts.length > 1 ? parts[1].trim() : '']
+}
+tasks.register('portSources', Sync) {
+    from('../src/main/java') {
+        exclude { overrides.contains(it.relativePath.pathString) }
+    }
+    into ported
+    inputs.file 'port-rules.txt'
+    filter { String line ->
+        def out = line
+        rules.each { r -> out = r[0].matcher(out).replaceAll(r[1]) }
+        out
+    }
+}
+sourceSets.main.java.srcDirs = [ported, 'src/java']
+sourceSets.main.resources.srcDirs = ['../src/main/resources']
+compileJava.dependsOn 'portSources'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'mcdep', project.minecraft_dep
+    filesMatching('fabric.mod.json') {
+        expand 'version': inputs.properties.version, 'mcdep': inputs.properties.mcdep
+        filter { it.replace('"java": ">=25"', '"java": ">=21"') }
+    }
+    filesMatching('emberclient.mixins.json') {
+        filter { it.replace('JAVA_25', 'JAVA_21').replace('"CameraMixin",', '"CameraMixin", "LegacyFovMixin",') }
+    }
+}
+
+// Minecraft 1.21.11 runs on Java 21, so the jar is built for Java 21.
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+jar {
+    from('../LICENSE') {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}

@@ -15,6 +15,10 @@ HUD_JAR = sys.argv[2]
 HUD_JAR_26_4 = sys.argv[3] if len(sys.argv) > 3 and os.path.isfile(sys.argv[3]) else None
 if HUD_JAR_26_4 is None:
     print("Note: no Ember client jar for 26.4, so the 26.4 profile ships without it")
+# The Ember client ported to 1.21.11. Optional in the same way.
+HUD_JAR_1_21_11 = sys.argv[4] if len(sys.argv) > 4 and os.path.isfile(sys.argv[4]) else None
+if HUD_JAR_1_21_11 is None:
+    print("Note: no Ember client jar for 1.21.11, so the 1.21.11 profile ships without it")
 CDN = "https://cdn.modrinth.com/data/"
 
 def m(path, size, sha512):
@@ -212,7 +216,7 @@ PROFILES = [
      MODS_26_4, [HUD_JAR_26_4] if HUD_JAR_26_4 else [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-1.21.11", "Ember 1.21.11",
      [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", CONFIGS_26_2),
+     MODS_1_21_11, [HUD_JAR_1_21_11] if HUD_JAR_1_21_11 else [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", CONFIGS_26_2),
     ("Ember-1.8.9-PvP", "Ember 1.8.9 PvP",
      [("net.minecraft", "1.8.9"), ("net.minecraftforge", "11.15.1.2318")],
      MODS_1_8_9, [], OPTIONS_1_8_9, 3072, 1024, "-XX:+UseG1GC", {}),

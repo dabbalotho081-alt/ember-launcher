@@ -87,10 +87,24 @@ jobs:
           done
           cp build/libs/ember-client-mc26.4-0.18.jar ../ember-jars/
 
+      - name: Build the Ember client for 1.21.11
+        id: client12111
+        continue-on-error: true
+        working-directory: ember-hud-mod/legacy-1.21.11
+        run: |
+          # 1.21.11 is obfuscated, so this is a separate build that remaps the shared code (see its build.gradle).
+          chmod +x gradlew
+          for i in 1 2 3; do
+            ./gradlew clean build --no-daemon && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            sleep $((i * 90))
+          done
+          cp build/libs/ember-client-mc1.21.11-0.18.jar ../../ember-jars/
+
       - name: Build the profiles (mods checked by sha512)
         run: |
           ls -l ember-jars
-          python3 -I tools/ember/make_seed.py ember-seed ember-jars/ember-client-0.18.jar ember-jars/ember-client-mc26.4-0.18.jar
+          python3 -I tools/ember/make_seed.py ember-seed ember-jars/ember-client-0.18.jar ember-jars/ember-client-mc26.4-0.18.jar ember-jars/ember-client-mc1.21.11-0.18.jar
           find ember-seed -type f | sort
 
       - uses: actions/upload-artifact@v7

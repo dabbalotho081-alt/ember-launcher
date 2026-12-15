@@ -1,0 +1,11 @@
+# Renames from Minecraft 26.x code to 1.21.11 (Mojang names). One "regex => replacement" per line.
+# Applied in order to every line of the shared code under ../src/main/java.
+\bGuiGraphicsExtractor\b => GuiGraphics
+\bg\.text\( => g.drawString(
+\bg\.outline\( => g.renderOutline(
+\.gui\.screen\(\) => .screen
+\.gui\.setScreen\( => .setScreen(
+mc\.gui\.hud\.isHidden\(\) => mc.options.hideGui
+net\.fabricmc\.fabric\.api\.client\.keymapping\.v1\.KeyMappingHelper => net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
+\bKeyMappingHelper\.registerKeyMapping\( => KeyBindingHelper.registerKeyBinding(
+\bScreens\.getWidgets\( => Screens.getButtons(

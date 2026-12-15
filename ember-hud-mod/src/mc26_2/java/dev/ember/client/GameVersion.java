@@ -15,6 +15,7 @@ final class GameVersion {
     static final int KEY_G = GLFW.GLFW_KEY_G;
     static final int KEY_LEFT_ALT = GLFW.GLFW_KEY_LEFT_ALT;
     static final int KEY_F6 = GLFW.GLFW_KEY_F6;
+    static final int KEY_F7 = GLFW.GLFW_KEY_F7;
 
     private GameVersion() {
     }

@@ -6,5 +6,6 @@
   "key.emberclient.waypoints": "Waypoint list",
   "key.emberclient.fullbright": "Full bright (on/off)",
   "key.emberclient.freelook": "Free look (hold)",
-  "key.emberclient.freecam": "Free cam (on/off, your own worlds)"
+  "key.emberclient.freecam": "Free cam (on/off, your own worlds)",
+  "key.emberclient.copycoords": "Copy your coordinates"
 }

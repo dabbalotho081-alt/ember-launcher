@@ -31,6 +31,7 @@ public final class EmberClient implements ClientModInitializer {
     private static KeyMapping fullBrightKey;
     private static KeyMapping freeLookKey;
     private static KeyMapping freeCamKey;
+    private static KeyMapping copyCoordsKey;
     private static boolean migrated;
 
     public static Identifier id(String path) {
@@ -60,6 +61,8 @@ public final class EmberClient implements ClientModInitializer {
                 "key.emberclient.freelook", GameVersion.KEYBOARD, GameVersion.KEY_LEFT_ALT, category));
         freeCamKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.emberclient.freecam", GameVersion.KEYBOARD, GameVersion.KEY_F6, category));
+        copyCoordsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.copycoords", GameVersion.KEYBOARD, GameVersion.KEY_F7, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (settingsKey.consumeClick()) {
@@ -89,6 +92,13 @@ public final class EmberClient implements ClientModInitializer {
             while (freeCamKey.consumeClick()) {
                 if (client.gui.screen() == null) {
                     CameraTools.toggleFreeCam(client);
+                }
+            }
+            while (copyCoordsKey.consumeClick()) {
+                if (client.gui.screen() == null && client.player != null) {
+                    String xyz = client.player.getBlockX() + " " + client.player.getBlockY() + " " + client.player.getBlockZ();
+                    client.keyboardHandler.setClipboard(xyz);
+                    CameraTools.say("Copied " + xyz);
                 }
             }
             CameraTools.tickFreeLook(client, freeLookKey.isDown() && client.gui.screen() == null);

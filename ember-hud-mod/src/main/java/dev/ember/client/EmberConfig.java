@@ -61,6 +61,8 @@ public final class EmberConfig {
     public boolean showMovement = true;
     /** The block or creature you're looking at, with its health. */
     public boolean showTarget = false;
+    public boolean showCompass = false;
+    public boolean compassWaypoints = true;
     /** Crosshair: 0 is the game's own; the others are Ember's (see Crosshair.STYLES). */
     public int crosshairStyle = 0;
     public int crosshairColor = 0;

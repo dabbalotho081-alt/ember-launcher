@@ -159,6 +159,8 @@ public final class EmberMenuScreen extends Screen {
                 l.add(line(toggle("Inventory full warning", () -> c.inventoryFullWarning, v -> c.inventoryFullWarning = v)));
                 l.add(line(toggle("Sprint and sneak state", () -> c.showMovement, v -> c.showMovement = v)));
                 l.add(line(toggle("What you're looking at", () -> c.showTarget, v -> c.showTarget = v)));
+                l.add(new Line(toggle("Compass bar", () -> c.showCompass, v -> c.showCompass = v),
+                        toggle("Waypoints on compass", () -> c.compassWaypoints, v -> c.compassWaypoints = v)));
             }
             case INFO -> {
                 l.add(line(toggle("Ping", () -> c.showPing, v -> c.showPing = v)));

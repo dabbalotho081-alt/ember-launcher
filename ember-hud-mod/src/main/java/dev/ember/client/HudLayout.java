@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 final class HudLayout {
     enum Part {
         INFO("Info lines and keys"),
+        COMPASS("Compass"),
         WAYPOINTS("Waypoints"),
         TOP_RIGHT("Build name, minimap and effects"),
         ARMOR("Armor and items"),

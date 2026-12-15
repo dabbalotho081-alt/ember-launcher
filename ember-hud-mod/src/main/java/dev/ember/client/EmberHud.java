@@ -135,12 +135,20 @@ final class EmberHud {
         placeholder(g, font, editing, HudLayout.Part.INFO, MARGIN, MARGIN);
         HudLayout.pop(g);
 
-        // Top centre: waypoints.
+        // Top centre: the compass bar, then waypoints under it.
+        HudLayout.push(g, HudLayout.Part.COMPASS);
+        int wy = MARGIN;
+        if (cfg.showCompass) {
+            wy = Compass.render(g, font, cfg, mc, player, screenW, MARGIN) + 3;
+        }
+        placeholder(g, font, editing, HudLayout.Part.COMPASS, screenW / 2 - 30, MARGIN);
+        HudLayout.pop(g);
+
         HudLayout.push(g, HudLayout.Part.WAYPOINTS);
         if (cfg.showWaypoints) {
-            waypoints(g, font, cfg, mc, player);
+            waypoints(g, font, cfg, mc, player, wy);
         }
-        placeholder(g, font, editing, HudLayout.Part.WAYPOINTS, screenW / 2 - 40, MARGIN);
+        placeholder(g, font, editing, HudLayout.Part.WAYPOINTS, screenW / 2 - 40, wy);
         HudLayout.pop(g);
 
         // Top right: build name, minimap, potion effects.
@@ -438,10 +446,10 @@ final class EmberHud {
     private static final int MAX_WAYPOINT_LINES = 5;
 
     /** Top-centre list of visible waypoints in this dimension: arrow to turn toward, name, distance. */
-    private static void waypoints(GuiGraphicsExtractor g, Font font, EmberConfig cfg, Minecraft mc, LocalPlayer player) {
+    private static void waypoints(GuiGraphicsExtractor g, Font font, EmberConfig cfg, Minecraft mc, LocalPlayer player, int top) {
         String dim = Waypoints.dimension(mc);
         int screenW = mc.getWindow().getGuiScaledWidth();
-        int y = MARGIN;
+        int y = top;
         int shown = 0;
         java.util.List<Waypoints.Waypoint> wps = new java.util.ArrayList<>(Waypoints.current());
         java.util.Collections.reverse(wps); // newest first, so the latest death point is on top

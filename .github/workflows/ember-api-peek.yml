@@ -16,4 +16,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Newest mods and the Fabric Loader they need
-        run: python3 -I tools/ember/mod_report.py Hf3Qz2H3:26.2 SobovMmh:26.2 moreculling:26.2 shader:complementary-reimagined shader:complementary-unbound shader:bsl-shaders shader:makeup-ultra-fast-shaders shader:sildurs-vibrant-shaders shader:solas-shader shader:photon-shader shader:super-duper-vanilla shader:miniature-shader shader:rethinking-voxels
+        run: python3 -I tools/ember/mod_report.py AANobbMI:26.4 mOgUt4GM:26.4 PtjYWJkn:26.4 Bh37bMuy:26.4 codAaoxh:26.4 GNxdLCoP:26.4 eXts2L7r:26.4 LQ3K71Q1:26.4 fQEb0iXm:26.4 Hf3Qz2H3:26.4 SobovMmh:26.4 g96Z4WVZ:26.4 Ps1zyz6x:26.4 9s6osm5g:26.4 x1hIzbuY:26.4 QwxR6Gcd:26.4 EsAfCjCV:26.4 aC3cM3Vq:26.4 Wnxd13zP:26.4 8shC1gFX:26.4 YL57xq9U:26.4 

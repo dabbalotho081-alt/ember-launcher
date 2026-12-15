@@ -154,6 +154,8 @@ public final class EmberMenuScreen extends Screen {
                 l.add(line(toggle("Arrow count (with a bow)", () -> c.showArrows, v -> c.showArrows = v)));
                 l.add(line(toggle("Totem count", () -> c.showTotems, v -> c.showTotems = v)));
                 l.add(line(toggle("Armor about to break warning", () -> c.armorWarning, v -> c.armorWarning = v)));
+                l.add(line(toggle("Low health glow", () -> c.lowHealthWarning, v -> c.lowHealthWarning = v)));
+                l.add(line(toggle("Inventory full warning", () -> c.inventoryFullWarning, v -> c.inventoryFullWarning = v)));
             }
             case INFO -> {
                 l.add(line(toggle("Ping", () -> c.showPing, v -> c.showPing = v)));

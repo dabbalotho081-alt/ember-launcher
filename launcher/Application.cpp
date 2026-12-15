@@ -44,6 +44,7 @@
 #include "ui/ember/OfflineSkinDialog.h"
 #include "ui/ember/LosslessScaling.h"
 #include "ui/ember/CrashHelper.h"
+#include "ui/ember/WorldBackups.h"
 #include "Version.h"
 #include <QPointer>
 #include <QTimer>
@@ -679,6 +680,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("EmberAutoUpdate", true);
         // Ember: after a crash, show what went wrong and offer a fix.
         m_settings->registerSetting("EmberCrashHelper", true);
+        m_settings->registerSetting("EmberAutoBackup", true);
         m_settings->registerSetting("EmberSkippedBuild", 0);
         m_settings->registerSetting("EmberAutoMemoryMigrated", false);
         m_settings->registerSetting("EmberTellFriendsWhenHosting", true);
@@ -1790,6 +1792,14 @@ void Application::controllerFinished()
         QTimer::singleShot(0, this, [this, crashed] {
             if (crashed)
                 ember::crash::check(crashed, m_mainWindow);
+        });
+    }
+    // Ember: back up the worlds that changed, a moment after the game has let go of them.
+    if (instance && m_settings->get("EmberAutoBackup").toBool()) {
+        QPointer<MinecraftInstance> played(instance);
+        QTimer::singleShot(3000, this, [played] {
+            if (played && !played->isRunning())
+                ember::backups::afterGame(played);
         });
     }
     // on success, do...

@@ -11,6 +11,10 @@ import hashlib, json, os, sys, urllib.request
 
 OUT = sys.argv[1]
 HUD_JAR = sys.argv[2]
+# The Ember client built against 26.4. Optional: if that build failed, the 26.4 profile ships without it.
+HUD_JAR_26_4 = sys.argv[3] if len(sys.argv) > 3 and os.path.isfile(sys.argv[3]) else None
+if HUD_JAR_26_4 is None:
+    print("Note: no Ember client jar for 26.4, so the 26.4 profile ships without it")
 CDN = "https://cdn.modrinth.com/data/"
 
 def m(path, size, sha512):
@@ -205,7 +209,7 @@ PROFILES = [
      MODS_26_2, [HUD_JAR], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-26.4", "Ember 26.4",
      [("net.minecraft", "26.4"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
+     MODS_26_4, [HUD_JAR_26_4] if HUD_JAR_26_4 else [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-1.21.11", "Ember 1.21.11",
      [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
      MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", CONFIGS_26_2),

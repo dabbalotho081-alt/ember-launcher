@@ -142,6 +142,56 @@ final class EmberHud {
         if (cfg.armorWarning) {
             armorWarning(g, font, player, screenW, screenH);
         }
+        if (cfg.inventoryFullWarning) {
+            inventoryFull(g, font, player, screenW, screenH);
+        }
+        if (cfg.lowHealthWarning) {
+            lowHealth(g, player, screenW, screenH);
+        }
+    }
+
+    /** A soft red glow around the screen edge that pulses when you are at 30% health or less. */
+    private static void lowHealth(GuiGraphicsExtractor g, LocalPlayer player, int screenW, int screenH) {
+        if (player.isCreative() || player.isSpectator() || player.getMaxHealth() <= 0) {
+            return;
+        }
+        float part = player.getHealth() / player.getMaxHealth();
+        if (part > 0.3f || player.getHealth() <= 0) {
+            return;
+        }
+        // Stronger the lower you are, and pulsing about once a second.
+        double pulse = 0.6 + 0.4 * Math.sin(System.currentTimeMillis() / 160.0);
+        double strength = Math.min(1.0, (0.3 - part) / 0.3 + 0.35) * pulse;
+        int bands = 6;
+        int bandSize = Math.max(2, Math.min(screenW, screenH) / 60);
+        for (int b = 0; b < bands; b++) {
+            int alpha = (int) (strength * 110 * (bands - b) / bands);
+            if (alpha <= 0) {
+                continue;
+            }
+            int color = (alpha << 24) | 0xC81E1E;
+            int o = b * bandSize;
+            int i = o + bandSize;
+            g.fill(o, o, screenW - o, i, color);                    // top
+            g.fill(o, screenH - i, screenW - o, screenH - o, color); // bottom
+            g.fill(o, i, i, screenH - i, color);                    // left
+            g.fill(screenW - i, i, screenW - o, screenH - i, color); // right
+        }
+    }
+
+    /** "Inventory full" above the hotbar when there's no empty slot left for what you pick up. */
+    private static void inventoryFull(GuiGraphicsExtractor g, Font font, LocalPlayer player, int screenW, int screenH) {
+        if (player.isCreative() || player.isSpectator()) {
+            return;
+        }
+        Inventory inv = player.getInventory();
+        for (int i = 0; i < 36; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                return;
+            }
+        }
+        String text = "Inventory full";
+        g.text(font, text, screenW / 2 - font.width(text) / 2, screenH - 84, 0xFFFFC857, true);
     }
 
     private static long sessionStart;

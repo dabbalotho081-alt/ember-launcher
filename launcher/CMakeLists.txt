@@ -879,6 +879,8 @@ SET(LAUNCHER_SOURCES
     ui/ember/CrashHelper.h
     ui/ember/ShadersDialog.cpp
     ui/ember/ShadersDialog.h
+    ui/ember/WorldBackups.cpp
+    ui/ember/WorldBackups.h
     ui/ember/OfflineSkinDialog.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h

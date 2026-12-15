@@ -53,6 +53,10 @@ public final class EmberConfig {
     public boolean showTotems = true;
     /** A warning above the hotbar when a piece of armor is almost broken. */
     public boolean armorWarning = true;
+    /** A red glow around the screen when you're at 30% health or less. */
+    public boolean lowHealthWarning = true;
+    /** "Inventory full" above the hotbar when there's no free slot. */
+    public boolean inventoryFullWarning = true;
     /** Ember has set FSR up once (picked FSR, 67%, left off). */
     public boolean upscalingSetUp = false;
     /** Ember has set frame generation up once (left off, only when needed). */

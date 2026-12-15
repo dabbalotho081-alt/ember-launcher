@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -59,7 +58,9 @@ public final class OfflineSkin {
                 EmberClient.LOGGER.warn("The offline skin isn't 64 by 64 pixels; not using it");
                 return;
             }
-            client.getTextureManager().register(TEXTURE, new DynamicTexture(() -> "Ember offline skin", image));
+            if (!GameVersion.registerTexture(client, TEXTURE, image)) {
+                return;
+            }
             texture = new ClientAsset.DownloadedTexture(TEXTURE, "");
             model = slim ? PlayerModelType.SLIM : PlayerModelType.WIDE;
             uuid = clean(id);

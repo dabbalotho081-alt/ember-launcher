@@ -1,0 +1,30 @@
+package dev.ember.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+/** The few things that differ between Minecraft 26.2 and 26.4. This is the 26.2 copy. */
+final class GameVersion {
+    static final InputConstants.Type KEYBOARD = InputConstants.Type.KEYSYM;
+    static final int KEY_G = GLFW.GLFW_KEY_G;
+    static final int KEY_LEFT_ALT = GLFW.GLFW_KEY_LEFT_ALT;
+    static final int KEY_F6 = GLFW.GLFW_KEY_F6;
+
+    private GameVersion() {
+    }
+
+    static void registerHud(Identifier id) {
+        HudElementRegistry.addLast(id, (g, deltaTracker) -> EmberHud.render(g));
+    }
+
+    /** Hands the image to the game as a texture. Returns false where this version can't. */
+    static boolean registerTexture(Minecraft client, Identifier id, NativeImage image) {
+        client.getTextureManager().register(id, new DynamicTexture(() -> "Ember offline skin", image));
+        return true;
+    }
+}

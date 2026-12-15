@@ -19,6 +19,9 @@ repositories {
     mavenCentral()
 }
 
+// The few classes that differ between game versions: src/mc26_2 or src/mc26_4.
+sourceSets.main.java.srcDir("src/mc${project.minecraft_version.replace('.', '_')}/java")
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
@@ -12,7 +11,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,19 +47,19 @@ public final class EmberClient implements ClientModInitializer {
 
         KeyMapping.Category category = KeyMapping.Category.register(id("main"));
         settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.settings", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
+                "key.emberclient.settings", GameVersion.KEYBOARD, InputConstants.KEY_RSHIFT, category));
         zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+                "key.emberclient.zoom", GameVersion.KEYBOARD, InputConstants.KEY_C, category));
         waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.waypoint", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
+                "key.emberclient.waypoint", GameVersion.KEYBOARD, InputConstants.KEY_B, category));
         waypointListKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.waypoints", InputConstants.Type.KEYSYM, InputConstants.KEY_N, category));
+                "key.emberclient.waypoints", GameVersion.KEYBOARD, InputConstants.KEY_N, category));
         fullBrightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.fullbright", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
+                "key.emberclient.fullbright", GameVersion.KEYBOARD, GameVersion.KEY_G, category));
         freeLookKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+                "key.emberclient.freelook", GameVersion.KEYBOARD, GameVersion.KEY_LEFT_ALT, category));
         freeCamKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.emberclient.freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, category));
+                "key.emberclient.freecam", GameVersion.KEYBOARD, GameVersion.KEY_F6, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (settingsKey.consumeClick()) {
@@ -116,7 +114,7 @@ public final class EmberClient implements ClientModInitializer {
             }
         });
 
-        HudElementRegistry.addLast(id("hud"), EmberHud::render);
+        GameVersion.registerHud(id("hud"));
         LOGGER.info("Ember Client loaded");
     }
 

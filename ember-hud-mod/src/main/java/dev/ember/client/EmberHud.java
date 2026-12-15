@@ -1,6 +1,5 @@
 package dev.ember.client;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,7 +42,7 @@ final class EmberHud {
         return mc.gui.hud.isHidden();
     }
 
-    static void render(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
+    static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || EmberHud.hudHidden(mc)) {

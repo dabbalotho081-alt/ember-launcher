@@ -61,9 +61,17 @@ public final class EmberConfig {
     public boolean antiLag = false;
     /** Ember has suited render and simulation distance to this graphics card once. */
     public boolean gpuTierApplied = false;
-    /** Max brightness is on; savedGamma is the brightness to go back to. */
+    /** Ember 0.13 and older: "Max brightness" set the slider to 1.0 and kept the old value in savedGamma. */
     public boolean brightMode = false;
     public double savedGamma = 0.5;
+    /** Full bright: the world is lit as if by daylight everywhere. Your brightness setting is not changed. */
+    public boolean fullBright = false;
+    /** Free look: hold Left Alt to look around without turning your player. */
+    public boolean freeLookEnabled = true;
+    /** Free cam: F6 lets the camera fly on its own, in your own worlds only. */
+    public boolean freeCamEnabled = true;
+    /** Index into CameraTools.FREE_CAM_SPEEDS. */
+    public int freeCamSpeed = 1;
 
     public static final int[] TEXT_COLORS = {0xFFFFFFFF, 0xFFD0D0D8, 0xFFFFE08A, 0xFF9FE8FF};
     public static final String[] TEXT_COLOR_NAMES = {"White", "Soft gray", "Warm yellow", "Ice blue"};

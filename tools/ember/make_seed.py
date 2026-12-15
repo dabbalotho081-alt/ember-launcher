@@ -59,9 +59,8 @@ MODS_26_2 = [
     m("Wnxd13zP/versions/dEMopoOJ/Clumps-fabric-26.2-26.2.1.jar", 19950, "a57044f0c9a07b19cd38b85528fd6b3958600c3ed1568d8a7ce32a7a473570362861ef433be4f23b02a43c05d658e9a5a71f9218fbdb963ae76a1714a0439fbe"),
     # A cleaner, easier to read F3 debug screen.
     m("8shC1gFX/versions/TVXtAI9s/BetterF3-19.0.1-Fabric-26.2.jar", 719166, "10bd5bab69c86a267722c134f5e3fcbd681d523cb49ec77f7f42bc60fb98b68638309fc002cbf54cc2c566127e31c19aaa6db92d657312cac8263496d56874d3"),
-    # Iris: shader support that works with Sodium. Shaders start off; the launcher's Shaders window
-    # downloads a pack from Modrinth when you pick one and turns it on.
-    m("YL57xq9U/versions/gxZWWnKH/iris-fabric-1.11.4%2Bmc26.2.jar", 2821616, "dee955580976aebc92373f5c2d88398ad1019b043c6254a41fe7ab8a6ca3a5ff29d58df2b22ec43a31198beb769e814658eef06fbf980066a2e2c216eeafd32a"),
+    # Iris is left out of 26.2 for now: the newest Iris for 26.2 (1.11.4) is broken by Sodium 0.9.4, so the
+    # profile would not start. Shaders work in the Ember 26.4 and Ember 1.21.11 profiles.
 ]
 
 MODS_26_4 = [
@@ -99,11 +98,40 @@ MODS_1_21_11 = [
     m("NNAgCjsB/versions/TEVSrwME/entityculling-fabric-1.12.3-mc1.21.11.jar", 1546562, "9a69ae25c533997be328954819393c58ec33682f9d3d0eae5fe006753542e1708e8146298a800170a27c128444d434479e5d97963be66fee30131ed47e04dbdf"),
     m("mOgUt4GM/versions/cLkYaVuL/modmenu-17.0.1.jar", 960882, "cb68cc39c8da66d05a1d2054a0e7b62144881e0cdb5fd681bc4f337b1313fafac394246f4e0aa0c4b6343db9e9750250a00c1bb72689b762da685ce1ccfee51f"),
     m("eXts2L7r/versions/qxjzQ9xY/placeholder-api-2.8.2%2B1.21.10.jar", 268662, "507ab10b7938dcd14d33121b8462649bdbe575cef248e917dfdf7566078ab5d0195ca1add95eae4863de3f652eb56db0a8669a67d5b5344e094d086f9dab5a08"),
+    # The same extras as 26.2 Max, in their 1.21.11 builds: Sodium Extra, Reese's Sodium Options, MidnightLib,
+    # Cull Leaves, Dynamic FPS, Krypton, BadOptimizations, ScalableLux, Cloth Config, FastQuit, Debugify,
+    # AppleSkin, Mouse Tweaks, Clumps, BetterF3, Iris (shaders start off), Super Resolution and Blend Frames.
+    m("PtjYWJkn/versions/FHJKuXxl/sodium-extra-fabric-0.9.6%2Bmc1.21.11.jar", 487570, "71ab2ff88c5dfcd1908cdda802f4e84c9e5c82187a14c3fc3f8a9841eea80053a68e4e10d142144780198c3c0cfce8872bd64de295ad3d5dde08e068661b6ae3"),
+    m("Bh37bMuy/versions/plO4qIIS/reeses-sodium-options-fabric-2.2.9%2Bmc1.21.11.jar", 266268, "b69b806e9936857ec4f032edfdfa35c6f6d38c631aa89dc29571eab370af723c0cea2f591d9906b832325613e5950db16b0b6ec9ffec4767743dd7236b270c12"),
+    m("codAaoxh/versions/haUFhRWi/midnightlib-fabric-1.10.1%2B1.21.11.jar", 65675, "144ca2be73ade29301a077349c6290070c31dbbdf91af66653fa83b8ffc268d948e5fdb42c68fb4aa3ecdaa4294d7c0cbabcb30d44b482573f93b0f076a2a611"),
+    m("GNxdLCoP/versions/yrL6pwHZ/cullleaves-fabric-4.1.1.1%2B1.21.11.jar", 92537, "5d9116d59be0d002bf83db26a66abc5d153f74db85806543996217f961c6238e44555bf360ff10f517a3c9e4a276d63e01cf1100fcc7bda52d1c87422fc8c86e"),
+    m("LQ3K71Q1/versions/Fab7e5Th/dynamic-fps-3.11.6%2Bminecraft-1.21.11-fabric.jar", 219961, "c45652252e2176cb8e2c44dfd9032c617135a100dcf161b9e6e6717803c14d1359d0f940fa10dc1aa6ad80669983f4b9c5636c0c2953d3314e06f893f0cdc736"),
+    m("fQEb0iXm/versions/O9LmWYR7/krypton-0.2.10.jar", 270195, "4dcd7228d1890ddfc78c99ff284b45f9cf40aae77ef6359308e26d06fa0d938365255696af4cc12d524c46c4886cdcd19268c165a2bf0a2835202fe857da5cab"),
+    m("g96Z4WVZ/versions/v0MMPMmh/BadOptimizations-3.0.1-1.21.10-11.jar", 130191, "e1161262f2e71f5c0a951fc9a95c72e960710f59ae89f5732351a7268fd83ac8315a5448241852fcbd2796e114a9b21473e72e72b6e94a98fe7d5262cd09d02b"),
+    m("Ps1zyz6x/versions/PV9KcrYQ/ScalableLux-0.1.6%2Bfabric.c25518a-all.jar", 182846, "729515c1e75cf8d9cd704f12b3487ddb9664cf9928e7b85b12289c8fbbc7ed82d0211e1851375cbd5b385820b4fedbc3f617038fff5e30b302047b0937042ae7"),
+    m("9s6osm5g/versions/H5PKdRcX/cloth-config-21.11.169-fabric.jar", 1149266, "c3be6c1c8a94c69a888b5694e88dfece1e4512944bc32b7ca03f9ff0dbff056c52794598348b661064e68443e973647db76536431c11322a9d66875105ae4d0d"),
+    m("x1hIzbuY/versions/ip2tVKLp/fastquit-3.1.3%2Bmc1.21.11.jar", 61123, "29f080e82b58833cc2bb6af677c7b49825dbfeee8340d6952aadacbf83a3f5cdb71e2d1145b0e60f7454274577930c3600f3fe8a6f95cb5a423fa6f80d409a01"),
+    m("QwxR6Gcd/versions/eY6cliLn/debugify-1.21.11%2B1.2.jar", 379984, "763d64b7ae392e19384fbc5d70cfd48f6444d49ef38a43174c98406e741b305eff0bbe35652364b68a4ae489dfb376f919e9c963117633261bcd18a7f214ff74"),
+    m("EsAfCjCV/versions/59ti1rvg/appleskin-fabric-mc1.21.11-3.0.8.jar", 180107, "d32206cb8d6fac7f0b579f7269203135777283e1639ccb68f8605e9f5469b5b54305fd36ba82c64b48b89ae4f1a38501bfb5827284520c3ec622d95edcfa34de"),
+    m("aC3cM3Vq/versions/i1duwnJl/MouseTweaks-fabric-mc1.21.11-2.30.jar", 75618, "bc2202d067f997a191d6e435d326e12cc5756b72c076e0e342e9f3119dbeb29de7b77fac62d8b48a60e657c79e35bc7e248df969d43f9b5e53492f7890fc2b9c"),
+    m("Wnxd13zP/versions/OgBE8Rz4/Clumps-fabric-1.21.11-29.0.0.1.jar", 20355, "3cff3cd2d600a6d84030b38ce6244143d13774d5287627bb7312adae5edc7ae2d9151a2c9c39a00681c354d549b0a62ac48c0077ba586cc10c00d32f39e87f18"),
+    m("8shC1gFX/versions/Qw1nhj7u/BetterF3-17.0.0-Fabric-1.21.11.jar", 1714229, "5f9f2c7129508a3e27c8f275eb514d53451ba19ffb90aa23c256253c84585a21b4624b24cd51ed3ee28cc1f02fc5fe8bcdbeb48033a6e910f15653c4455b4c50"),
+    m("YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar", 2807718, "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055"),
+    m("Hf3Qz2H3/versions/3y13hYHu/super_resolution-fabric-1.21.11-0.9.3-alpha.2%2Bopengl.jar", 33831355, "34670cf316db3bcb56760dbe1c5a28723feb4fd1975632c79e0cc9c7d7b6a24a48544acf74ba027fca9c17a699886715070e773bf2a5e36f24d951c83b5569cb"),
+    m("SobovMmh/versions/6SNBJEfx/blend-frames-fabric-1.21.11-1.7.4.jar", 42302, "1399c221a664850f077511547ad5f21ca2e1316b6c8b89d6e6ac416d7dc92f127126c8c6e7e7b82a6d637303587f3165d0591482bdac362c062ca93eebf4d4b1"),
 ]
 
 MODS_1_8_9 = [
     m("NNAgCjsB/versions/1.5.0-forge-1.8.9/entityculling-forge-mc1.8.9-1.5.0.jar", 3659166, "af587b299cdf0ac1cc2892fd2e52c715d36c9ecffddd1f7ce71426fc988eccc54eda70b6f66b114813ff521fcdd1e3e871f559139d23c3a1b87c11d5f795a931"),
     m("YknNc5nN/versions/iNjGeSxM/PolyPatcher-1.8.9-forge-1.10.4.jar", 27193108, "dc4979fce67d4e1c18143bb369ef0f597438a925baa47cea30aebb027b813a2520fe16e58f6eb4a55e80a8d22bfab86f100009e9a2b35fdd9d219564e300d0b4"),
+    # Lowers FPS and CPU use while the game is in the background (CC BY-NC-ND, shared unchanged).
+    m("Vnjlu1sC/versions/mw52MRe6/IdleTweaks-1.0.5.jar", 1124138, "a860161f1b727385b2e0d2e16ce0ba7c2c164345aefc5f6f82280213b0c1b0ed5d5832c1c7ee4996d983f0f61464f1c7c100855a587da54227f6778a0b307398"),
+    # Lifts the title screen and menus from 30 or 60 FPS to 120 (CC0).
+    m("eACKl8af/versions/HkqCFYx4/MenuFPSUnlocker-Forge-1.1.0.jar", 1071660, "bd6511e13bad023e3711dc5b909a0bf619e7c9eeced9024a2ddfa7c09eefe482d4298777bf48b26c1ac3473a2cf573313580c67c954c00ec885fe1213d81c555"),
+    # Fixes the slow or endless "pinging" in the multiplayer server list (Unlicense).
+    m("TdLuRq7y/versions/rDs3N6GK/serverlistbufferfixer-1.0.1.jar", 986621, "6430a6f15b695bb79ff7edfd3c34303b82be82bc697b542c89f703bdc498a444658fb3a59adadfd815e2c1b64cc6c06fc154111cb314e75de2df03801c42beba"),
+    # Lets you close the game while Forge is still loading (LGPL).
+    m("uhBpdFWZ/versions/VIjIWe6z/QuickQuit-1.0.1.jar", 1027670, "cf648b7f48364a79ec1086bb6fe9e35a8b6c00232b9b9a4551d85c59344af5e0a8fbafbb2489b4df7fa1b00e1185a2f1bc557e584dfbac6a6ccdd192124e23f1"),
 ]
 
 # Video settings. Unknown keys are ignored by the game, so the modern set is shared.
@@ -153,7 +181,7 @@ PROFILES = [
      MODS_26_4, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC", CONFIGS_26_2),
     ("Ember-1.21.11", "Ember 1.21.11",
      [("net.minecraft", "1.21.11"), ("net.fabricmc.fabric-loader", FABRIC_LOADER)],
-     MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", {}),
+     MODS_1_21_11, [], OPTIONS_MODERN, 6144, 2048, "-XX:+UseZGC -XX:+ZGenerational", CONFIGS_26_2),
     ("Ember-1.8.9-PvP", "Ember 1.8.9 PvP",
      [("net.minecraft", "1.8.9"), ("net.minecraftforge", "11.15.1.2318")],
      MODS_1_8_9, [], OPTIONS_1_8_9, 3072, 1024, "-XX:+UseG1GC", {}),
@@ -172,6 +200,162 @@ def write(path, text_or_bytes):
     mode = "wb" if isinstance(text_or_bytes, bytes) else "w"
     with open(path, mode, **({} if mode == "wb" else {"newline": "\n", "encoding": "utf-8"})) as f:
         f.write(text_or_bytes)
+
+
+# ---- Fabric compatibility check ----
+# Fabric Loader refuses to start a profile when one mod "breaks" another's version or a dependency
+# is missing or the wrong version. This reads every bundled jar's fabric.mod.json (and the jars nested
+# inside it) and stops the build if the profile would not start, so it is caught here and not in game.
+import io, re, zipfile
+
+SKIP_DEPS = {"java", "mixinextras"}
+
+
+def _parse_version(text):
+    """(numbers, prerelease or None) for a semantic version; None if it isn't one."""
+    text = str(text).split("+", 1)[0].strip()
+    core, dash, pre = text.partition("-")
+    parts = core.split(".")
+    if not parts or not all(p.isdigit() for p in parts):
+        return None
+    return [int(p) for p in parts], (pre if dash else None)
+
+
+def _cmp_pre(a, b):
+    if a == b:
+        return 0
+    if a is None:
+        return 1
+    if b is None:
+        return -1
+    pa, pb = a.split(".") if a else [], b.split(".") if b else []
+    for x, y in zip(pa, pb):
+        if x == y:
+            continue
+        if x.isdigit() and y.isdigit():
+            return -1 if int(x) < int(y) else 1
+        if x.isdigit() != y.isdigit():
+            return -1 if x.isdigit() else 1
+        return -1 if x < y else 1
+    return (len(pa) > len(pb)) - (len(pa) < len(pb))
+
+
+def _cmp(a, b):
+    na, nb = a[0], b[0]
+    for i in range(max(len(na), len(nb))):
+        x = na[i] if i < len(na) else 0
+        y = nb[i] if i < len(nb) else 0
+        if x != y:
+            return -1 if x < y else 1
+    return _cmp_pre(a[1], b[1])
+
+
+def _match_one(version, term):
+    """True/False, or None when the term can't be read."""
+    term = term.strip()
+    if term in ("", "*"):
+        return True
+    m = re.match(r"^(>=|<=|>|<|=|~|\^)?(.*)$", term)
+    op, rest = m.group(1) or "", m.group(2).strip()
+    if re.search(r"\.[xX*](\.|$)", rest):
+        if op not in ("", "="):
+            return None
+        prefix = re.split(r"\.[xX*]", rest)[0]
+        pv = _parse_version(prefix)
+        if pv is None:
+            return None
+        return version[0][:len(pv[0])] + [0] * max(0, len(pv[0]) - len(version[0])) == pv[0]
+    want = _parse_version(rest)
+    if want is None:
+        return None
+    c = _cmp(version, want)
+    if op in ("", "="):
+        return (version[0] + [0] * 3)[:max(3, len(want[0]))] == (want[0] + [0] * 3)[:max(3, len(want[0]))] \
+            and _cmp_pre(version[1], want[1]) == 0
+    if op == ">=":
+        return c >= 0
+    if op == "<=":
+        return c <= 0
+    if op == ">":
+        return c > 0
+    if op == "<":
+        return c < 0
+    if op == "~":
+        nums = want[0] + [0]
+        upper = ([nums[0], nums[1] + 1], "")
+        return c >= 0 and _cmp(version, upper) < 0
+    if op == "^":
+        upper = ([want[0][0] + 1], "")
+        return c >= 0 and _cmp(version, upper) < 0
+    return None
+
+
+def _matches(version_text, pred):
+    """True/False, or None if either side can't be read (then nothing is reported)."""
+    version = _parse_version(version_text)
+    if version is None:
+        return None
+    preds = pred if isinstance(pred, list) else [pred]
+    unknown = False
+    for p in preds:
+        result = True
+        for term in str(p).split():
+            r = _match_one(version, term)
+            if r is None:
+                unknown = True
+                result = False
+                break
+            if not r:
+                result = False
+                break
+        if result:
+            return True
+    return None if unknown else False
+
+
+def _mods_in(jar_bytes, out, top_name):
+    try:
+        z = zipfile.ZipFile(io.BytesIO(jar_bytes))
+        meta = json.loads(z.read("fabric.mod.json").decode("utf-8"), strict=False)
+    except (KeyError, zipfile.BadZipFile, ValueError):
+        return
+    out.append((meta, top_name))
+    for nested in meta.get("jars", []) or []:
+        try:
+            _mods_in(z.read(nested["file"]), out, top_name)
+        except (KeyError, TypeError):
+            pass
+
+
+def check_fabric(profile, mc_version, loader_version, jars):
+    mods = []
+    for name, data in jars:
+        _mods_in(data, mods, name)
+    have = {"minecraft": mc_version, "fabricloader": loader_version, "fabric-loader": loader_version}
+    for meta, _ in mods:
+        have.setdefault(meta["id"], meta.get("version", "0"))
+        for alias in meta.get("provides", []) or []:
+            have.setdefault(alias, meta.get("version", "0"))
+    problems = []
+    for meta, jar in mods:
+        mid = meta["id"]
+        for dep, pred in (meta.get("depends") or {}).items():
+            if dep in SKIP_DEPS:
+                continue
+            if dep not in have:
+                problems.append(f"{mid} ({jar}) needs {dep} {pred}, which is not in the profile")
+            elif _matches(have[dep], pred) is False:
+                problems.append(f"{mid} ({jar}) needs {dep} {pred}, but the profile has {have[dep]}")
+        for other, pred in (meta.get("breaks") or {}).items():
+            if other in have and other != mid and _matches(have[other], pred) is True:
+                problems.append(f"{mid} ({jar}) breaks {other} {pred}, and the profile has {have[other]}")
+        for other, pred in (meta.get("conflicts") or {}).items():
+            if other in have and other != mid and _matches(have[other], pred) is True:
+                print(f"note: in {profile}, {mid} warns about {other} {have[other]}")
+    if problems:
+        sys.exit(f"The {profile} profile would not start:\n  " + "\n  ".join(problems))
+    print(f"{profile}: {len(mods)} Fabric mods checked, all dependencies met")
+
 
 cache = {}
 for folder, name, comps, mods, extras, options, maxmem, minmem, jvm, configs in PROFILES:
@@ -200,9 +384,15 @@ for folder, name, comps, mods, extras, options, maxmem, minmem, jvm, configs in 
             print("ok", url)
         fn = urllib.request.url2pathname(url.rsplit("/", 1)[1])
         write(os.path.join(inst, "minecraft", "mods", fn), cache[url])
+    jars = [(urllib.request.url2pathname(url.rsplit("/", 1)[1]), cache[url]) for url, _, _ in mods]
     for jar in extras:
         with open(jar, "rb") as f:
-            write(os.path.join(inst, "minecraft", "mods", os.path.basename(jar)), f.read())
+            data = f.read()
+        write(os.path.join(inst, "minecraft", "mods", os.path.basename(jar)), data)
+        jars.append((os.path.basename(jar), data))
+    versions = dict(comps)
+    if "net.fabricmc.fabric-loader" in versions:
+        check_fabric(name, versions["net.minecraft"], versions["net.fabricmc.fabric-loader"], jars)
 write(os.path.join(OUT, "emberlauncher.cfg"), "\n".join([
     "AutomaticJavaDownload=true",
     "AutomaticJavaSwitch=true",

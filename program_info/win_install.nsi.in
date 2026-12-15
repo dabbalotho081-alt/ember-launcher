@@ -438,6 +438,8 @@ Section "Ember profiles (Minecraft 26.2 Max, 26.4, 1.21.11, 1.8.9 PvP)" EMBER_PR
   ; Bundled mods that update between Ember versions: the old copy goes, so a profile never has two.
   Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.2-Max\minecraft\mods\fabric-api-*.jar"
   Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.2-Max\minecraft\mods\ImmediatelyFast-Fabric-*.jar"
+  ; Iris 1.11.4 is broken by Sodium 0.9.4 (Ember 0.13 bundled both, so 26.2 Max would not start).
+  Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.2-Max\minecraft\mods\iris-fabric-1.11.4*.jar"
   Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.4\minecraft\mods\fabric-api-*.jar"
   Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-26.4\minecraft\mods\ImmediatelyFast-Fabric-*.jar"
   Delete "$APPDATA\@Launcher_CommonName@\instances\Ember-1.21.11\minecraft\mods\fabric-api-*.jar"

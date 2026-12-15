@@ -12,12 +12,14 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Ember Client entry point. Registers the HUD layer and two keys:
- * Right Shift opens the Ember options menu, C (held) zooms, B adds a waypoint, N opens the waypoint list.
+ * Right Shift opens the Ember options menu, C (held) zooms, B adds a waypoint, N opens the waypoint list,
+ * G turns full bright on and off, Left Alt (held) is free look and F6 turns free cam on and off.
  * The HUD itself makes no network calls; Hosting only changes your own open-to-LAN world.
  */
 public final class EmberClient implements ClientModInitializer {
@@ -28,6 +30,10 @@ public final class EmberClient implements ClientModInitializer {
     private static KeyMapping zoomKey;
     private static KeyMapping waypointKey;
     private static KeyMapping waypointListKey;
+    private static KeyMapping fullBrightKey;
+    private static KeyMapping freeLookKey;
+    private static KeyMapping freeCamKey;
+    private static boolean migrated;
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -37,6 +43,7 @@ public final class EmberClient implements ClientModInitializer {
     public void onInitializeClient() {
         EmberConfig.load();
         Optimize.prepare(EmberConfig.get());
+        CameraTools.init(EmberConfig.get());
         Hosting.init();
         Combat.init();
 
@@ -49,6 +56,12 @@ public final class EmberClient implements ClientModInitializer {
                 "key.emberclient.waypoint", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
         waypointListKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.emberclient.waypoints", InputConstants.Type.KEYSYM, InputConstants.KEY_N, category));
+        fullBrightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.fullbright", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
+        freeLookKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+        freeCamKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.emberclient.freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (settingsKey.consumeClick()) {
@@ -66,6 +79,22 @@ public final class EmberClient implements ClientModInitializer {
                     client.gui.setScreen(new WaypointScreen(null));
                 }
             }
+            if (!migrated && client.options != null) {
+                migrated = true;
+                CameraTools.migrate(client, EmberConfig.get());
+            }
+            while (fullBrightKey.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    CameraTools.toggleFullBright();
+                }
+            }
+            while (freeCamKey.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    CameraTools.toggleFreeCam(client);
+                }
+            }
+            CameraTools.tickFreeLook(client, freeLookKey.isDown() && client.gui.screen() == null);
+            CameraTools.tickFreeCam(client);
             GpuInfo.tick(client, EmberConfig.get());
             OfflineSkin.tick(client);
             Combat.tick(client);

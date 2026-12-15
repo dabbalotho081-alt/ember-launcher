@@ -253,7 +253,7 @@ void showDialog(QWidget* parent)
             insts << APPLICATION->instances()->at(i);
     if (insts.isEmpty()) {
         QMessageBox::information(parent, QObject::tr("Shaders"),
-                                 QObject::tr("No profile has Iris, the mod that runs shaders. The Ember 26.2 (Max) profile includes it; "
+                                 QObject::tr("No profile has Iris, the mod that runs shaders. The Ember 26.4 and Ember 1.21.11 profiles include it; "
                                              "for another profile, add Iris from the Mods page."));
         return;
     }
@@ -278,7 +278,7 @@ void showDialog(QWidget* parent)
     state->setWordWrap(true);
     layout->addWidget(state);
     auto* note = new QLabel(QObject::tr("Shaders cost FPS. Packs marked as a good fit run well on this PC's graphics. While shaders are on, "
-                                        "Ember pauses its own FSR and frame generation. In game, Iris's own menu is in Ember options > Video > Shaders."),
+                                        "Ember pauses its own FSR and frame generation. In game, press O to open Iris's shader menu."),
                             &dlg);
     note->setWordWrap(true);
     layout->addWidget(note);

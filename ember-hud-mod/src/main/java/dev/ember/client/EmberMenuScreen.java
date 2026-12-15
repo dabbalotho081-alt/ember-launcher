@@ -212,16 +212,10 @@ public final class EmberMenuScreen extends Screen {
                     o.hideLightningFlash().set(v);
                     o.save();
                 })));
-                l.add(line(toggle("Max brightness", () -> c.brightMode, v -> {
-                    if (v) {
-                        c.savedGamma = o.gamma().get();
-                        o.gamma().set(1.0);
-                    } else {
-                        o.gamma().set(c.savedGamma);
-                    }
-                    c.brightMode = v;
-                    o.save();
-                })));
+                l.add(line(toggle("Full bright (G)", CameraTools::fullBright, CameraTools::setFullBright)));
+                l.add(line(toggle("Free look (hold Left Alt)", () -> c.freeLookEnabled, v -> c.freeLookEnabled = v)));
+                l.add(new Line(toggle("Free cam (F6, your own worlds)", () -> c.freeCamEnabled, v -> c.freeCamEnabled = v),
+                        cycle("Speed", CameraTools.FREE_CAM_SPEED_NAMES, () -> c.freeCamSpeed, i -> c.freeCamSpeed = i)));
             }
             case VIDEO -> {
                 l.add(line(new Cell(() -> "Graphics: " + GpuInfo.name(), () -> {}, false)));

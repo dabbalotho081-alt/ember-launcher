@@ -3,5 +3,8 @@
   "key.emberclient.settings": "Open Ember options",
   "key.emberclient.zoom": "Zoom (hold)",
   "key.emberclient.waypoint": "Add waypoint here",
-  "key.emberclient.waypoints": "Waypoint list"
+  "key.emberclient.waypoints": "Waypoint list",
+  "key.emberclient.fullbright": "Full bright (on/off)",
+  "key.emberclient.freelook": "Free look (hold)",
+  "key.emberclient.freecam": "Free cam (on/off, your own worlds)"
 }
